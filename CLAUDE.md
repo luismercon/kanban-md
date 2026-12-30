@@ -62,7 +62,8 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - Create a card in the field at the foot of the column (accepts `#`, `!` and `due:` in the text; the card goes to the top of the column) and a column in the field on the right. Renaming or deleting columns is done only in the Markdown.
 - Reorder columns: drag by the title with the mouse, or Alt + left/right arrows with the title focused. On touch, edit the Markdown.
 - Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card.
-- Filter by text and undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
+- Filter by text, by tag, or both. The collapsible "Tags" menu under the toolbar lists every card tag with its card count, ignoring case; a card shows if it has any of the chosen tags. When closed, the menu still names the chosen tags. The filter is never saved, and opening another file clears it.
+- Undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
 - The column counter shows "N of limit" and stands out when over the limit, without blocking. An overdue card shows "Overdue".
 
 ### Done columns

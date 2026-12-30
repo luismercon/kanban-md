@@ -120,6 +120,46 @@
         flex: 1 1 130px;
         font-size: 16px;
       }
+      #tags {
+        flex-basis: 100%;
+      }
+      #tags summary {
+        width: fit-content;
+        max-width: 100%;
+        padding: 6px 4px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      #tags summary span {
+        color: var(--hot);
+      }
+      #taglist {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-height: 30vh;
+        overflow: auto;
+        padding: 6px 4px;
+      }
+      #taglist button {
+        min-height: 38px;
+        padding: 0 12px;
+        overflow-wrap: anywhere;
+      }
+      #taglist [data-tag] {
+        color: var(--brown);
+      }
+      #taglist small {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      #taglist [aria-pressed='true'],
+      #taglist [aria-pressed='true'] small {
+        background: var(--ink);
+        color: var(--land);
+      }
       #msg {
         flex-basis: 100%;
         margin: 0;
@@ -141,6 +181,10 @@
         <button id="tog" aria-controls="src">Show Markdown</button>
         <a class="btn" id="help" href="#help">Help</a>
       </div>
+      <details id="tags" hidden>
+        <summary>Tags<span id="tagsel"></span></summary>
+        <div id="taglist" role="group" aria-label="Filter by tag"></div>
+      </details>
       <p id="msg" role="status"></p>
     </header>
 
@@ -753,6 +797,10 @@
             <strong>Create:</strong> type in “New card”, at the foot of the column. The card goes to
             the top. Tags, priority and due date work there too.
           </li>
+          <li>
+            <strong>Filter:</strong> type in “Filter cards”, or open “Tags”, below the buttons, and
+            choose one or more. Cards with any of the chosen tags are shown.
+          </li>
           <li><strong>Undo:</strong> use the button or Ctrl+Z (Cmd+Z on a Mac).</li>
         </ul>
 
@@ -1237,6 +1285,7 @@
           eol = '\n',
           hist = [],
           typing = 0,
+          picked = new Set(), // filter tags, in lowercase
           drag = null,
           cur = null;
         // Link to the .md on disk
@@ -1341,10 +1390,46 @@
             '</article>'
           );
         }
+        const query = () => $('q').value.trim().toLowerCase();
+        // Passes the filter: contains the text and at least one of the chosen tags
+        const shows = (k, q = query()) =>
+          (!q || k.lines.join('\n').toLowerCase().includes(q)) &&
+          (!picked.size || info(k).tags.some((t) => picked.has(t.toLowerCase())));
+        function drawTags() {
+          const all = new Map(),
+            had = document.activeElement?.dataset.tag;
+          for (const k of model.cols.flatMap(cards))
+            for (const [id, t] of new Map(info(k).tags.map((t) => [t.toLowerCase(), t]))) {
+              const e = all.get(id) || { t, n: 0 };
+              e.n++;
+              all.set(id, e);
+            }
+          for (const id of picked) if (!all.has(id)) picked.delete(id);
+          $('tags').hidden = !all.size;
+          $('tagsel').textContent = picked.size
+            ? ': ' + [...picked].map((id) => '#' + all.get(id).t).join(', ')
+            : '';
+          $('taglist').innerHTML =
+            [...all]
+              .sort(([a], [b]) => a.localeCompare(b, 'en'))
+              .map(
+                ([id, e]) =>
+                  `<button data-tag="${esc(id)}" aria-pressed="${picked.has(id)}">` +
+                  `#${esc(e.t)} <small>${e.n}</small></button>`,
+              )
+              .join('') + (picked.size ? '<button data-tag="">Clear</button>' : '');
+          // Redrawing replaces the buttons: focus the same one again, or the first if it is gone
+          if (had !== undefined)
+            (
+              [...$('taglist').children].find((b) => b.dataset.tag === had) ||
+              $('taglist').firstElementChild
+            )?.focus();
+        }
         function draw() {
+          drawTags();
           const lim = ages();
           const pos = [...document.querySelectorAll('.list')].map((e) => e.scrollTop),
-            q = $('q').value.trim().toLowerCase();
+            q = query();
           $('title').textContent = (
             model.pre.find((l) => /^#\s+\S/.test(l)) || '# Untitled board'
           ).replace(/^#\s+/, '');
@@ -1361,11 +1446,7 @@
                   all = cards(c),
                   over = h.max && all.length > h.max;
                 const shown = all
-                  .map((k, i) =>
-                    !q || k.lines.join('\n').toLowerCase().includes(q)
-                      ? cardHTML(k, ci, i, lim)
-                      : '',
-                  )
+                  .map((k, i) => (shows(k, q) ? cardHTML(k, ci, i, lim) : ''))
                   .join('');
                 const count = `${all.length}${h.max ? ' of ' + h.max : ''}`;
                 return (
@@ -1554,6 +1635,7 @@
             commit(k);
             document.querySelectorAll('.list')[a].scrollTop = 0;
             $('add-' + a).focus();
+            if (!shows(k)) say('Card created, but the current filter hides it.');
           } else {
             const l = flat(model);
             while (l.length && !l.at(-1).trim()) l.pop();
@@ -1628,6 +1710,13 @@
           if (f.n) set(f.t, { keep: true });
         });
         $('q').oninput = draw;
+        $('taglist').onclick = (e) => {
+          const id = e.target.closest('button')?.dataset.tag;
+          if (id === undefined) return;
+          if (!id) picked.clear();
+          else if (!picked.delete(id)) picked.add(id);
+          draw();
+        };
         const A = ['a0', 'a1', 'a2'].map($),
           putAges = (a) =>
             A.forEach((e, i) => {
@@ -1837,6 +1926,7 @@
             handle = h;
             linked = granted;
             $('q').value = '';
+            picked.clear();
             if (pick === 'board') {
               ({ eol, name, seen } = d);
               set(text);
@@ -1865,6 +1955,7 @@
             linked = false;
             await remember(null);
             $('q').value = '';
+            picked.clear();
             opened(adopt(d));
           });
         }
