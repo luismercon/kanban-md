@@ -101,16 +101,47 @@
         display: flex;
         flex-wrap: wrap;
         gap: 8px 16px;
-        align-items: center;
+        align-items: flex-start;
       }
       h1 {
         font-weight: 800;
         font-size: clamp(24px, 3.4vw, 34px);
         line-height: 1.05;
         margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .id {
         flex: 1 1 260px;
       }
-      h1 + div {
+      #where {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 10px;
+        min-height: 40px;
+        margin: 0;
+        font-size: 15px;
+        color: var(--soft);
+      }
+      #fname {
+        overflow-wrap: anywhere;
+      }
+      #state {
+        font-weight: 600;
+      }
+      #state.hot {
+        color: var(--hot);
+        font-weight: 800;
+      }
+      #nob {
+        color: inherit;
+      }
+      #link {
+        min-height: 36px;
+        padding: 0 12px;
+        color: var(--ink);
+      }
+      .bar {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
@@ -119,6 +150,33 @@
         width: 170px;
         flex: 1 1 130px;
         font-size: 16px;
+      }
+      #tog {
+        min-width: 156px; /* fits both labels, so toggling doesn't shift the toolbar */
+      }
+      #more svg {
+        width: 12px;
+        margin-left: 8px;
+      }
+      #menu {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: 6px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--land);
+        color: var(--ink);
+        box-shadow: 0 6px 18px #0d1c2444;
+      }
+      #menu button {
+        display: block;
+        width: 100%;
+        border-color: transparent;
+        text-align: left;
+      }
+      #menu button:hover {
+        background: var(--col);
       }
       #tags {
         flex-basis: 100%;
@@ -168,17 +226,29 @@
       }
     </style>
     <header id="top">
-      <h1 id="title"></h1>
-      <div>
+      <div class="id">
+        <h1 id="title"></h1>
+        <p id="where" hidden>
+          <span id="fname"></span><span id="state"></span><button id="link" hidden></button>
+          <a id="nob" href="#help" hidden>This browser can't autosave. Use Chrome or Edge</a>
+        </p>
+      </div>
+      <div class="bar">
         <input id="q" type="search" placeholder="Filter cards" aria-label="Filter cards" />
         <button id="undo" disabled>Undo</button>
         <button id="open">Open .md</button
         ><input id="file" type="file" accept=".md,.markdown,.txt" hidden />
-        <button id="link" hidden></button>
-        <button id="copy">Copy</button>
-        <button id="save" hidden>Download .md</button>
-        <button id="age">Aging</button>
         <button id="tog" aria-controls="src">Show Markdown</button>
+        <button id="more" popovertarget="menu">
+          More<svg viewBox="0 0 12 8" aria-hidden="true">
+            <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="2" />
+          </svg>
+        </button>
+        <div id="menu" popover>
+          <button id="copy">Copy Markdown</button>
+          <button id="save" hidden>Download .md</button>
+          <button id="age">Aging</button>
+        </div>
         <a class="btn" id="help" href="#help">Help</a>
       </div>
       <details id="tags" hidden>
@@ -389,6 +459,90 @@
       #board > p {
         max-width: 46ch;
       }
+      .hello {
+        max-width: 620px;
+        margin: 4vh auto 0;
+      }
+      .hello h2 {
+        margin: 0 0 8px;
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1.2;
+        text-wrap: balance;
+      }
+      .hello p {
+        margin: 0 0 16px;
+        max-width: 60ch;
+      }
+      .hello .do {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 24px 0 16px;
+      }
+      .hello .go {
+        background: var(--ink);
+        color: var(--land);
+      }
+      /* The example must never end up in the user's own file */
+      .linked [data-do='demo'] {
+        display: none;
+      }
+      .hello .copy {
+        font-weight: 600;
+      }
+      body:not(.copies) .copy {
+        display: none;
+      }
+      .hello small {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .hello a {
+        color: inherit;
+      }
+      .demo {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px;
+        align-items: center;
+      }
+      .demo > * {
+        border-radius: 7px;
+        padding: 12px 14px;
+      }
+      .demo pre {
+        margin: 0;
+        background: var(--col);
+        white-space: pre-wrap;
+        line-height: 1.6;
+      }
+      .demo pre code {
+        font-size: 14px;
+      }
+      .demo div {
+        background: var(--land);
+        box-shadow: 0 1px 2px #0d1c2433;
+      }
+      .demo strong {
+        display: block;
+        font-weight: 600;
+      }
+      .demo div span {
+        display: flex;
+        gap: 10px;
+        margin-top: 7px;
+        font-size: 14px;
+      }
+      .demo b {
+        font-weight: 600;
+        color: var(--brown);
+      }
+      .demo i {
+        font-style: normal;
+        font-weight: 800;
+        color: var(--hot);
+      }
     </style>
     <style>
       #src {
@@ -411,12 +565,6 @@
         justify-content: space-between;
         gap: 8px;
         overflow-wrap: anywhere;
-      }
-      #state {
-        flex: none;
-        font-weight: 600;
-        font-size: 14px;
-        color: var(--soft);
       }
       #scroll {
         flex: 1;
@@ -510,7 +658,7 @@
     <main id="main">
       <section id="board" aria-label="Board"></section>
       <section id="src" aria-label="Markdown file">
-        <h2><span id="fname"></span><span id="state"></span></h2>
+        <h2>Markdown</h2>
         <div id="scroll">
           <div id="ed">
             <div id="hl" aria-hidden="true"></div>
@@ -529,7 +677,7 @@
             </li>
             <li>
               <code>&lt;!-- aging: 7, 14, 30 --&gt;</code> before the first column sets the days for
-              each stage; <code>off</code> turns it off. The Aging button edits this line
+              each stage; <code>off</code> turns it off. “Aging”, in “More”, edits this line
             </li>
             <li>
               Indented lines below a card are its description; an indented <code>- [ ]</code> is a
@@ -781,7 +929,7 @@
           <div><span class="old o3 sw"></span>Worn</div>
         </div>
         <p>
-          Change the days with the Aging button, or write
+          Change the days in “More”, “Aging”, or write
           <code>&lt;!-- aging: 7, 14, 30 --&gt;</code> before the first column. Use
           <code>off</code> instead of the numbers to turn it off.
         </p>
@@ -806,17 +954,19 @@
 
         <h2>Saving</h2>
         <p>
-          In Chrome and Edge, open the file with “Open .md” and allow saving. From then on, every
-          change saves automatically.
+          <strong>Use Chrome or Edge on a computer.</strong> There, open the file with “Open .md”
+          and allow saving. From then on, every change saves automatically. The file name and its
+          state are below the title.
         </p>
         <ul>
           <li>
-            <strong>It says “Not saved”:</strong> click “Reconnect” or open the file again with
-            “Open .md”.
+            <strong>It says “Not saved”:</strong> use the button beside it. “Reconnect” resumes
+            saving to the file; “Save to file” creates one for a board made here.
           </li>
           <li>
-            <strong>In other browsers:</strong> the board opens a copy. Use “Download .md” and
-            replace the original file.
+            <strong>In Brave, Firefox and Safari:</strong> the browser doesn't let the page write to
+            the file, so the board opens a copy. Use “Download .md”, in “More”, and replace the
+            original file.
           </li>
           <li>
             <strong>The file changed in another program:</strong> the board reloads it. If there are
@@ -917,6 +1067,17 @@
         margin-right: auto;
         color: var(--hot);
       }
+      #ask #askt {
+        flex-basis: 100%;
+        margin: 0;
+        color: inherit;
+        font-weight: 600;
+      }
+      .warn {
+        margin: 0 0 12px;
+        font-size: 14px;
+        color: var(--hot);
+      }
       #ok {
         background: var(--ink);
         color: var(--land);
@@ -939,13 +1100,20 @@
         </div>
         <label>Tags<input id="fg" placeholder="design site" /></label>
         <div class="g">
-          <label>Due date<input id="fd" type="date" /></label>
-          <label>In column since<input id="fs" type="date" /></label>
+          <label>Due date<input id="fd" type="date" aria-describedby="fdw" /></label>
+          <label>In column since<input id="fs" type="date" aria-describedby="fsw" /></label>
         </div>
+        <p class="warn" id="fdw" hidden></p>
+        <p class="warn" id="fsw" hidden></p>
         <label>Description and subtasks (Markdown)<textarea id="fb"></textarea></label>
-        <div class="a">
+        <div class="a" id="acts">
           <button type="button" id="del">Delete</button><button type="button" id="no">Cancel</button
           ><button id="ok">Save</button>
+        </div>
+        <div class="a" id="ask" hidden>
+          <p id="askt">Discard the changes to this card?</p>
+          <button type="button" id="drop">Discard</button
+          ><button type="button" id="keep" aria-describedby="askt">Keep editing</button>
         </div>
       </form>
     </dialog>
@@ -1287,12 +1455,14 @@
           typing = 0,
           picked = new Set(), // filter tags, in lowercase
           drag = null,
+          at = [0, 0], // column and position of the last card written by commit
           cur = null;
         // Link to the .md on disk
         let handle = null, // chosen file (FileSystemFileHandle)
           linked = false, // we have permission to read and write it
           seen = 0, // file date at the last read or write
           dirty = false, // there are changes not yet in the file
+          stuck = false, // the last save failed
           timer = 0,
           queue = Promise.resolve();
         const say = (s) => ($('msg').textContent = s);
@@ -1324,10 +1494,11 @@
             to = -1;
           if (card) {
             let n = model.pre.length;
-            for (const c of model.cols) {
+            for (const [ci, c] of model.cols.entries()) {
               n++;
               for (const i of c.items) {
                 if (i === card) {
+                  at = [ci, cards(c).indexOf(card)];
                   from = n;
                   to = n + i.lines.length;
                 }
@@ -1425,7 +1596,72 @@
               $('taglist').firstElementChild
             )?.focus();
         }
+        // First screen, when the board is empty
+        const HELLO =
+          '<section class="hello"><h2>Your Kanban board in a text file</h2>' +
+          '<p>Move a card and the file changes. Edit the file and the board changes. ' +
+          'Cards that stay put age like paper, so you notice what was left behind.</p>' +
+          '<div class="demo" aria-hidden="true"><pre><code>- [ ] Renew my passport #home !high</code></pre>' +
+          '<div><strong>Renew my passport</strong><span><i>High priority</i><b>#home</b></span></div></div>' +
+          '<div class="do"><button class="go" data-do="new">Create board</button>' +
+          '<button data-do="open">Open .md</button><button data-do="demo">See an example</button></div>' +
+          '<p class="copy">This browser can\'t save straight to the file. ' +
+          'For autosave, open this page in Chrome or Edge.</p>' +
+          '<small>Your content never leaves your computer. <a href="#about">Learn more</a></small></section>';
+        const ago = (n) => {
+          const d = new Date();
+          d.setDate(d.getDate() - n);
+          return iso(d);
+        };
+        const example = () => `# Moving house
+
+<!-- aging: 7, 14, 30 -->
+
+## To do
+
+- [ ] Book the movers #move !high due:${ago(-5)} since:${ago(1)}
+  Get quotes from **three companies**.
+  - [x] List the furniture
+  - [ ] Compare prices
+- [ ] Update my address at the bank #paperwork since:${ago(9)}
+- [ ] Sell the old bookcase #furniture since:${ago(40)}
+
+## In progress (limit: 2)
+
+- [ ] Pack the books #move since:${ago(16)}
+
+## Done
+
+- [x] Sign the lease #paperwork since:${ago(3)}
+`;
+        // Focuses the card at a position; if it is filtered out or gone, its neighbor or the column
+        function focusAt(ci, i, opt) {
+          const col = $('board').querySelector(`.col[data-c="${ci}"]`),
+            all = [...(col?.querySelectorAll('.card') || [])];
+          (all.find((e) => +e.dataset.i >= i) || all.at(-1) || col?.querySelector('h2'))?.focus(
+            opt,
+          );
+        }
+        // Redrawing replaces the elements: remembers the focus and returns a function to restore it
+        function holdFocus() {
+          const e = document.activeElement,
+            col = e?.closest?.('#board .col');
+          if (!col) return () => {};
+          const { c, i } = e.closest('.card')?.dataset || {},
+            sub = e.dataset.sub,
+            opt = { preventScroll: true };
+          if (e.id) return () => $(e.id)?.focus(opt);
+          if (i === undefined)
+            return () => $('board').querySelectorAll('.col h2')[col.dataset.c]?.focus(opt);
+          return () => {
+            const box =
+              sub &&
+              $('board').querySelector(`.card[data-c="${c}"][data-i="${i}"] [data-sub="${sub}"]`);
+            box ? box.focus(opt) : focusAt(c, i, opt);
+          };
+        }
         function draw() {
+          const refocus = holdFocus();
           drawTags();
           const lim = ages();
           const pos = [...document.querySelectorAll('.list')].map((e) => e.scrollTop),
@@ -1433,13 +1669,12 @@
           $('title').textContent = (
             model.pre.find((l) => /^#\s+\S/.test(l)) || '# Untitled board'
           ).replace(/^#\s+/, '');
-          $('fname').textContent = name;
           $('undo').disabled = !hist.length;
           $('board').innerHTML =
             (model.cols.length
               ? ''
-              : '<p>No columns yet. Use “Open .md” and choose <code>data/markdown.md</code>, ' +
-                'create a column here or write <code>## To do</code> in the Markdown.</p>') +
+              : '<p>This file has no columns yet. Create one in the “New column” field ' +
+                'or write <code>## To do</code> in the Markdown.</p>') +
             model.cols
               .map((c, ci) => {
                 const h = colInfo(c),
@@ -1462,7 +1697,9 @@
               .join('') +
             '<form id="newcol"><input id="colname" placeholder="New column" ' +
             'aria-label="New column" autocomplete="off"></form>';
+          if (!text.trim()) $('board').innerHTML = HELLO;
           document.querySelectorAll('.list').forEach((e, i) => (e.scrollTop = pos[i] || 0));
+          refocus();
         }
         function paint(from = -1, to = -1) {
           $('hl').innerHTML = text
@@ -1487,14 +1724,6 @@
           }
         }
         const get = (e) => cards(model.cols[e.dataset.c])[e.dataset.i];
-        const focusCard = (k) => {
-          const n = flat(model).length;
-          for (const e of document.querySelectorAll('.card'))
-            if (get(e).lines[0] === k.lines[0]) {
-              e.focus();
-              return n;
-            }
-        };
 
         // ---------- Dragging
         const B = $('board'),
@@ -1586,6 +1815,8 @@
         });
         B.addEventListener('click', (e) => {
           if (e.target.closest('label,a')) return;
+          const act = e.target.closest('[data-do]')?.dataset.do;
+          if (act) return begin(act);
           const c = e.target.closest('.card');
           if (c) edit(get(c));
         });
@@ -1615,7 +1846,7 @@
           else if (e.key === 'ArrowRight' && model.cols[ci + 1]) move(k, model.cols[ci + 1]);
           else if (e.key === 'ArrowUp' && i) move(k, model.cols[ci], list[i - 1]);
           else if (e.key === 'ArrowDown' && list[i + 1]) move(k, model.cols[ci], list[i + 2]);
-          focusCard(k);
+          focusAt(...at);
         });
         B.addEventListener('submit', (e) => {
           e.preventDefault();
@@ -1643,14 +1874,62 @@
             $('colname').focus();
           }
         });
+        function begin(act) {
+          if (act === 'open') return $('open').click();
+          if (!handle) [name, eol] = ['board.md', '\n']; // an earlier draft may have left another name
+          if (act === 'demo') {
+            set(example(), { saved: true });
+            say('This is an example, so try anything. “Undo” takes you back to the first screen.');
+            return focusAt(0, 0);
+          }
+          set('# My board\n\n## To do\n\n## In progress\n\n## Done\n');
+          say(
+            handle
+              ? 'Board created. Write your first card.'
+              : 'Board created. Write your first card, then keep the board with the button beside “Not saved”.',
+          );
+          $('add-0').focus();
+        }
+        const FIELDS = ['ft', 'fc', 'fp', 'fg', 'fd', 'fs', 'fb'],
+          form = () => FIELDS.map((i) => $(i).value).join('\0');
+        let clean = '', // the modal's fields as they were opened
+          odd = {}; // dates in the file that don't exist in the calendar
+        // A date field can't show 2026-02-31: warn, and keep the text until the user picks another.
+        function putDate(id, v) {
+          $(id).value = v;
+          const bad = $(id).value !== v;
+          odd[id] = bad ? v : '';
+          $(id + 'w').hidden = !bad;
+          $(id + 'w').textContent = bad
+            ? `The date ${v} doesn't exist. It stays in the file until you pick another one in “${id === 'fd' ? 'Due date' : 'In column since'}”.`
+            : '';
+        }
+        for (const id of ['fd', 'fs'])
+          $(id).oninput = () => {
+            odd[id] = '';
+            $(id + 'w').hidden = true;
+          };
+        function ask(on) {
+          $('ask').hidden = !on;
+          $('acts').hidden = on;
+        }
+        function leave() {
+          if (!$('ask').hidden) {
+            ask(false);
+            return $('ft').focus();
+          }
+          if (form() === clean) return $('dlg').close();
+          ask(true);
+          $('keep').focus();
+        }
         function edit(k) {
           cur = k;
           const r = info(k);
           $('ft').value = r.title;
           $('fg').value = r.tags.join(' ');
           $('fp').value = r.prio;
-          $('fd').value = r.due;
-          $('fs').value = r.since;
+          putDate('fd', r.due);
+          putDate('fs', r.since);
           $('fb').value = body(k);
           $('fc').innerHTML = model.cols
             .map(
@@ -1658,13 +1937,29 @@
                 `<option value="${i}"${c.items.includes(k) ? ' selected' : ''}>${esc(colInfo(c).name)}</option>`,
             )
             .join('');
+          clean = form();
+          ask(false);
           $('dlg').showModal();
         }
-        $('no').onclick = () => $('dlg').close();
+        $('no').onclick = $('keep').onclick = leave;
+        $('drop').onclick = () => $('dlg').close();
+        // Esc: keydown covers browsers that force the modal closed on a second Esc in a row
+        $('dlg').addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape' || e.isComposing) return;
+          e.preventDefault();
+          leave();
+        });
+        $('dlg').addEventListener('cancel', (e) => {
+          e.preventDefault();
+          leave();
+        });
         $('del').onclick = () => {
+          const ci = model.cols.findIndex((c) => c.items.includes(cur)),
+            i = cards(model.cols[ci]).indexOf(cur);
           for (const c of model.cols) c.items = c.items.filter((i) => i !== cur);
           $('dlg').close();
           commit();
+          focusAt(ci, i);
           say('Card deleted. Use Undo to bring it back.');
         };
         $('f').onsubmit = (e) => {
@@ -1680,8 +1975,8 @@
               .map((s) => s.replace(/^#/, ''))
               .filter(Boolean),
             prio: $('fp').value,
-            due: $('fd').value,
-            since: $('fs').value,
+            due: $('fd').value || odd.fd,
+            since: $('fs').value || odd.fs,
           });
           const dated = r.since !== info(k).since;
           if (head(r) !== was) k.lines[0] = head(r);
@@ -1698,6 +1993,7 @@
           $('dlg').close();
           const to = model.cols[$('fc').value];
           to.items.includes(k) ? commit(k) : move(k, to, null, dated);
+          focusAt(...at);
         };
         $('md').addEventListener('input', () => {
           const n = Date.now(),
@@ -1717,6 +2013,21 @@
           else if (!picked.delete(id)) picked.add(id);
           draw();
         };
+        // "More" menu: opens below the button, without leaving the screen
+        $('menu').addEventListener('toggle', (e) => {
+          if (e.newState !== 'open') return;
+          const b = $('more').getBoundingClientRect(),
+            m = $('menu');
+          m.style.top = b.bottom + 6 + 'px';
+          m.style.left = Math.max(8, Math.min(b.left, innerWidth - m.offsetWidth - 8)) + 'px';
+        });
+        // Closes before the action, so focus returns to the button
+        $('menu').addEventListener(
+          'click',
+          (e) => e.target.closest('button') && $('menu').hidePopover(),
+          true,
+        );
+        addEventListener('resize', () => $('menu').hidePopover());
         const A = ['a0', 'a1', 'a2'].map($),
           putAges = (a) =>
             A.forEach((e, i) => {
@@ -1784,12 +2095,28 @@
           timer = setTimeout(sync, 400);
         }
         function status(s) {
-          $('state').textContent = s ?? (dirty ? 'Not saved' : linked ? 'Saved' : '');
-          $('link').hidden = !handle || linked;
-          $('link').textContent = `Reconnect ${name}`;
+          const some = !!text.trim();
+          // While connected, a change is already on its way to the file, unless the save failed
+          if (dirty && linked && !stuck) s ??= 'Saving…';
+          document.body.classList.toggle('linked', !!handle);
+          // With no file and no changes, there is only something to say if a copy was opened
+          $('where').hidden = !handle && (!some || (!dirty && name === 'board.md'));
+          $('fname').textContent = name;
+          $('state').textContent =
+            s ?? (dirty ? 'Not saved' : linked ? 'Saved' : handle ? 'No access to file' : '');
+          $('state').className = !s && (dirty || (handle && !linked)) ? 'hot' : '';
+          const act = handle
+            ? linked
+              ? dirty && stuck && 'Try again'
+              : 'Reconnect'
+            : some && dirty && (direct ? 'Save to file' : !$('save').hidden && 'Download .md');
+          $('link').hidden = !act;
+          $('link').textContent = act || '';
+          $('nob').hidden = !copies || !dirty || !some;
         }
         function failed(e) {
           if (/NotAllowed|NotFound/.test(e.name)) linked = false;
+          stuck = true;
           status();
           say(
             e.name === 'NotFoundError'
@@ -1863,6 +2190,7 @@
             }
           }
           if (dirty) await write();
+          stuck = false;
           store();
           status();
         }
@@ -1925,6 +2253,7 @@
             if (!pick) return;
             handle = h;
             linked = granted;
+            stuck = false;
             $('q').value = '';
             picked.clear();
             if (pick === 'board') {
@@ -1959,16 +2288,36 @@
             opened(adopt(d));
           });
         }
-        const direct = !window.claude?.use && 'showOpenFilePicker' in window;
+        const direct = !window.claude?.use && 'showOpenFilePicker' in window,
+          copies = !direct && !window.claude?.use, // opens copies only: Brave, Firefox, Safari
+          TYPES = [{ accept: { 'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt'] } }];
+        document.body.classList.toggle('copies', copies);
+        // A board made here, with no file yet: creates one and starts saving to it
+        async function saveAs() {
+          let h;
+          try {
+            h = await showSaveFilePicker({ suggestedName: name, types: TYPES });
+          } catch (e) {
+            if (e.name !== 'AbortError')
+              say("Couldn't create the file. Use “Download .md” in the “More” menu.");
+            return;
+          }
+          await enqueue(async () => {
+            seen = (await h.getFile()).lastModified;
+            handle = h;
+            linked = dirty = true;
+            stuck = false;
+            name = h.name;
+            await remember(h);
+            await syncNow();
+            say(`${name} created. From now on, changes save to it automatically.`);
+          });
+        }
         $('open').onclick = async () => {
           if (!direct) return $('file').click();
           let h;
           try {
-            [h] = await showOpenFilePicker({
-              types: [
-                { accept: { 'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt'] } },
-              ],
-            });
+            [h] = await showOpenFilePicker({ types: TYPES });
           } catch (e) {
             if (e.name !== 'AbortError') $('file').click();
             return;
@@ -1980,10 +2329,12 @@
           e.target.value = '';
         };
         $('link').onclick = async () => {
+          if (!handle) return direct ? saveAs() : $('save').click();
           if (!(await permit(handle))) return say(`No permission to access ${name}.`);
+          say(linked ? '' : `${name} reconnected.`);
           linked = true;
+          stuck = false;
           status();
-          say(`${name} reconnected.`);
           sync();
         };
         addEventListener('dragover', (e) => {
@@ -2080,11 +2431,7 @@
             dirty = s.dirty ?? !!text.trim(); // drafts without this field were never saved to a file
           }
           set(fill(text).t, { keep: true });
-          say(
-            text
-              ? 'Drag cards or edit the Markdown: each updates the other.'
-              : 'Use Open .md and choose data/markdown.md to start.',
-          );
+          say(text ? 'Drag cards or edit the Markdown: each updates the other.' : '');
           const h = direct && (await recall());
           if (!h || handle) return;
           const p = await h.queryPermission({ mode: 'readwrite' }).catch(() => '');

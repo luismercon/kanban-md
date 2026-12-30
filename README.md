@@ -1,0 +1,73 @@
+# Kanban in Markdown
+
+A personal Kanban board that lives in a single Markdown file. Move a card and the file changes; edit the file and the board changes.
+
+- **You own the file.** The board is plain text, readable and editable without this project.
+- **Nothing to install.** It's one HTML page, with no account or server.
+- **Stalled work shows.** Cards left in the same column age like old paper.
+- **Private.** Board content never leaves your computer.
+
+## Getting started
+
+1. Download this project and open `kanban.html` in Chrome or Edge.
+2. Click **Create board**, or **Open .md** if you already have a file. **See an example** shows a ready-made board to try out.
+3. For a new board, click **Save to file**, below the title. From then on, every change saves automatically.
+
+The save state is next to the file name. When something needs your attention, a button appears beside it:
+
+| Button       | What happened                                        |
+| ------------ | ---------------------------------------------------- |
+| Reconnect    | The browser needs your permission again              |
+| Save to file | The board doesn't have a file yet                    |
+| Try again    | Saving failed; another program may be using the file |
+| Download .md | The browser can't save straight to the file          |
+
+Each browser keeps its own draft. Save or download the board before switching browsers.
+
+## Browser support
+
+For the board to **save automatically** to your file, open it in Google Chrome or Microsoft Edge on a computer.
+
+| Browser                           | Autosave | How to save                                                                       |
+| --------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| Chrome and Edge                   | Yes      | Open the file with **Open .md** and allow saving                                  |
+| Brave, Firefox, Safari and others | No       | Use **More > Download .md** and replace the original file with the downloaded one |
+
+Autosave depends on the File System Access API. Firefox and Safari don't offer it for files on your computer. Brave is based on the same engine as Chrome, but has the feature turned off by default.
+
+## File format
+
+<!-- prettier-ignore -->
+```markdown
+# Board title
+
+<!-- aging: 7, 14, 30 -->
+
+## In progress (limit: 2)
+
+- [ ] Pricing page layout #design !high due:2027-01-05
+  Description in simple **Markdown**.
+  - [x] Finished subtask
+  - [ ] Open subtask
+```
+
+| Write                       | To                                                             |
+| --------------------------- | -------------------------------------------------------------- |
+| `## Column (limit: 2)`      | Create a column; the limit is optional                         |
+| `- [ ] Title`               | Create a card; indented lines below it are its description     |
+| `#design`                   | Add a tag                                                      |
+| `!high`, `!medium`, `!low`  | Set the priority                                               |
+| `due:2027-01-05`            | Set the due date                                               |
+| `since:2026-12-30`          | Record when the card entered the column; the board writes this |
+| `<!-- aging: 7, 14, 30 -->` | Set the days for each aging stage; `off` turns aging off       |
+
+The **Help** button on the board explains everything in more detail. There is a larger sample in [`data/template.md`](data/template.md).
+
+## Development
+
+`npm install` is only needed for the checking tools:
+
+- `npm run lint` checks the code and formatting.
+- `npm run lint:fix` fixes what it can.
+
+Project rules and recorded decisions are in [`CLAUDE.md`](CLAUDE.md).

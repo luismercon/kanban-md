@@ -9,6 +9,7 @@ Everything is in English: interface, code comments, file format, sample data, do
 - `kanban.html`: the whole app. Plain HTML, CSS and JavaScript, with no runtime dependencies, build or server. The only external load is the Overpass font (Google Fonts), with a system fallback.
 - `data/template.md`: versioned sample board.
 - `data/markdown.md`: the author's own board. Git ignores it, along with everything else in `data/` except the template. Never commit it. To create it, copy the template.
+- `README.md`: for people using the board. Keep its browser and file format notes in step with the "Help" page.
 - `package.json`, `eslint.config.js`, `.prettierrc.json`: development tooling only. The app never needs `npm install`.
 - To run it, open `kanban.html` in the browser, click "Open .md" and choose `data/markdown.md`.
 
@@ -61,7 +62,10 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - Move cards: drag with the mouse, Alt + arrows with the card focused, or the "Column" field in the card modal. Dragging does not work on touch; on phones, use the modal.
 - Create a card in the field at the foot of the column (accepts `#`, `!` and `due:` in the text; the card goes to the top of the column) and a column in the field on the right. Renaming or deleting columns is done only in the Markdown.
 - Reorder columns: drag by the title with the mouse, or Alt + left/right arrows with the title focused. On touch, edit the Markdown.
-- Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card.
+- Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card. Esc and "Cancel" ask before discarding changes, inside the same modal.
+- A date that doesn't exist (`due:2026-02-31`) can't be shown by the date field: the modal warns about it and keeps the text until the user picks another date.
+- The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md" and "Aging".
+- With an empty file or none, the board shows a first screen with "Create board", "Open .md" and "See an example". The example has dates relative to today and doesn't count as an unsaved change until edited; it isn't offered while a file is connected, so it can't end up in it.
 - Filter by text, by tag, or both. The collapsible "Tags" menu under the toolbar lists every card tag with its card count, ignoring case; a card shows if it has any of the chosen tags. When closed, the menu still names the chosen tags. The filter is never saved, and opening another file clears it.
 - Undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
 - The column counter shows "N of limit" and stands out when over the limit, without blocking. An overdue card shows "Overdue".
@@ -76,7 +80,7 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - Creating a card or changing its column writes `since:` with today's date. Reordering or editing within the column does not reset the count. The "In column since" field lets the date be corrected.
 - A card without `since:` gets today's date the first time the board sees it: on page load, on opening or reloading a file, or on leaving the Markdown editor. With a connected file, that date is saved to it.
 - Cards marked `[x]` or in a done column don't age and don't get an automatic date in that fill.
-- The "Aging" button opens a modal to set the days, turn aging off or restore the default. The three values are increasing integers; in the file, an invalid value falls back to the default. There is one pace per board, not per column.
+- "Aging", in the "More" menu, opens a modal to set the days, turn aging off or restore the default. The three values are increasing integers; in the file, an invalid value falls back to the default. There is one pace per board, not per column.
 
 ### Help and About
 - The "Help" button opens a page with the file syntax and how to use the board; "About", reached from there, explains the project. Both live in `kanban.html`, at `#help` and `#about`, and replace the board on screen without touching its state.
@@ -84,8 +88,8 @@ There are no automated tests. When changing the parser, dates or file saving, go
 ### File and persistence
 - **Chrome and Edge:** "Open .md", or dropping a file on the page, connects the board to that file through the File System Access API. Every change is then saved to it.
 - The browser never lets the page read `data/markdown.md` on its own: the user picks it once. On later visits the board reopens it, or shows "Reconnect" when the browser asks for permission again.
-- **Other browsers:** the board opens a copy; the user must download the result and replace the file.
-- The state next to the file name is "Saved", "Saving…" or "Not saved".
+- **Other browsers (Brave, Firefox, Safari):** they don't offer the File System Access API to the page. Brave is Chromium-based but has it off by default, so check for `showOpenFilePicker`, never the browser's name. The first screen and the line below the title say so and point to Chrome or Edge. The board opens a copy; the user must download the result and replace the file.
+- The file name and its state are always visible below the board title: "Saved", "Saving…", "Not saved" or "No access to file". While connected, a pending change shows "Saving…"; "Not saved" means the save failed or there is no connected file, and it always comes with a button: "Try again" (the save failed), "Reconnect" (no permission), "Save to file" (creates a file for a board made in the page) or, without direct file access, "Download .md".
 - When the file changes outside the board, it is reloaded if nothing is pending here. If both sides changed, a modal asks which version to keep. Never overwrite an outside change without asking.
 - Only UTF-8 files are opened, so that saving can't corrupt others.
 - A draft lives in `localStorage` (key `kanban-md-v2`, `{text, name, eol, dirty, seen}`). `dirty` means there are changes not yet in the file; `seen` is the file's date at the last read or write. Older drafts without these two fields count as unsaved.
@@ -98,6 +102,7 @@ Everything is in the only `<script>` in `kanban.html`.
 
 - `parse(text)` returns `{pre, cols: [{head, items}]}`. Every line of the file is kept in some block: `pre`, `head`, a card (`card: true`) or loose text. `flat(model)` joins it all back without loss. **Preserve that property.**
 - `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `paint`, the card modal, the "File format" help and the "Help" page.
+- `draw` replaces the board's elements, so it puts keyboard focus back where it was (`holdFocus`). After saving or deleting a card, `focusAt(column, position)` picks the card or its nearest neighbor; `at` is the position `commit` last wrote.
 - `put` and `move` change the model; `commit(card)` turns it into text and calls `set`.
 - `moveCol(col, before)` reorders columns by moving whole blocks of lines. It keeps the blank lines at the end of the file in place and refuses a move that would leave an unclosed code block swallowing other columns. During a drag, `drag` is a card or a column (a column has `head`).
 - `set(text)` is the single point of change: it records undo, rebuilds the model, stores the draft, redraws with `draw` (board) and `paint` (editor), and schedules the save.
@@ -120,7 +125,7 @@ Conventions:
 - **Git as sharing: dropped.** We once built a local server with commit + push and pull buttons. The author gave up on it: a team would hardly use it. Whoever wants to can version the `.md` on their own. Do not reintroduce it without being asked.
 - **Assigning people (`@name`): removed.** The board is for one person. An `@name` in a file is now plain title text. Do not reintroduce it without being asked.
 - **Settings in the file, not the browser.** The aging pace travels with the board.
-- **Data outside the HTML.** The sample is in `data/template.md`; the page starts empty.
+- **Data outside the HTML.** The full sample is in `data/template.md`; the page starts empty. The only board text in the HTML is the short example behind "See an example".
 - **Save straight to the file, without a local server.** A server would need a terminal, against principle 3.
 
 ## Open ideas
@@ -134,6 +139,10 @@ Suggested but not yet approved. Ask before implementing.
 
 - Opening a card and saving without changes leaves the text identical, including with loose text, blank lines and code blocks.
 - Moving to an empty column, to the last column, and in a file with no final newline.
+- A card with an impossible date: saving without changes, picking another date, and clearing it.
+- Esc and "Cancel" in the card modal, with and without changes, and Esc again on the question.
+- Keyboard focus after checking a subtask, saving, moving, deleting and undoing, also with a filter on.
+- First screen: create a board, save it to a new file, open the example and undo it.
 - Reordering columns: to the start, the middle and the end, with and without a final newline.
 - `since:` when creating, moving, reordering, editing and undoing.
 - `aging` in a file without a title and in a file with `---` frontmatter.
