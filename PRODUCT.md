@@ -47,13 +47,13 @@ Four things must never be lost:
 
 Undecided:
 
-- How and where other people will get the page.
+- Whether to host the page online, besides the source on GitHub.
 - Aging pace per column, and sharing with a team without git. Both are ideas, not approved.
 
 ## Brand Commitments
 
 - Interface, help, file format, sample data, code and documentation are in English.
-- The page calls itself "Kanban in Markdown". No logo or final product name has been set.
+- The page calls itself "Kanban in Markdown". Its icon is a sheet of aged paper with "M↓" above three columns. No final product name has been set.
 
 ## Evidence on Hand
 

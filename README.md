@@ -2,6 +2,11 @@
 
 A personal Kanban board that lives in a single Markdown file. Move a card and the file changes; edit the file and the board changes.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/board-dark.png" />
+  <img src="docs/board-light.png" alt="A board with three columns beside its Markdown file. Older cards look like yellowed, stained and worn paper." />
+</picture>
+
 - **You own the file.** The board is plain text, readable and editable without this project.
 - **Nothing to install.** It's one HTML page, with no account or server.
 - **Stalled work shows.** Cards left in the same column age like old paper.
@@ -80,6 +85,14 @@ To create the shortcut by hand, right-click the desktop, choose **New > Shortcut
 
 The **Help** button on the board explains everything in more detail. There is a larger sample in [`data/template.md`](data/template.md).
 
+## How it works
+
+The whole app is `kanban.html`: plain HTML, CSS and JavaScript, with no dependencies or build step. The only thing it loads is a web font, with a system fallback.
+
+- **Lossless parsing.** Every line of the file is kept in some block, so joining the blocks gives back the original text. Changing a card touches only its own lines; comments, loose text and line endings stay as they were.
+- **One path for changes.** Dragging, editing, typing Markdown and undoing all end in the same function, which updates the model, the board and the text together.
+- **Safe saving.** The board checks the file on disk before writing. If the file also changed in another program, it asks which version to keep.
+
 ## Development
 
 `npm install` is only needed for the checking tools:
@@ -88,3 +101,7 @@ The **Help** button on the board explains everything in more detail. There is a 
 - `npm run lint:fix` fixes what it can.
 
 Project rules and recorded decisions are in [`CLAUDE.md`](CLAUDE.md).
+
+## License
+
+[MIT](LICENSE). You can use, change and share it, as long as you keep the copyright notice.

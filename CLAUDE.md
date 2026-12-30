@@ -9,7 +9,7 @@ Everything is in English: interface, code comments, file format, sample data, do
 - `kanban.html`: the whole app. Plain HTML, CSS and JavaScript, with no runtime dependencies, build or server. The only external load is the Overpass font (Google Fonts), with a system fallback.
 - `data/template.md`: versioned sample board.
 - `data/markdown.md`: the author's own board. Git ignores it, along with everything else in `data/` except the template. Never commit it. To create it, copy the template.
-- `README.md`: for people using the board. Keep its browser and file format notes in step with the "Help" page.
+- `README.md`: for people using the board or looking at the project on GitHub. Keep its browser and file format notes in step with the "Help" page. Its screenshots are in `docs/` and show the built-in example.
 - `create-shortcut.cmd`: optional, for Windows. Double-clicking it creates a desktop shortcut that opens the board in Chrome or Edge. It is a batch file that runs the PowerShell code after its `#PS#` line. Keep it in UTF-8 without BOM and with CRLF line endings (`.gitattributes` stores it as is).
 - `kanban.ico`: the shortcut's icon, 16 to 256 px. The same drawing is the SVG `<link rel="icon">` in `kanban.html`; change both together.
 - `package.json`, `eslint.config.js`, `.prettierrc.json`: development tooling only. The app never needs `npm install`.
