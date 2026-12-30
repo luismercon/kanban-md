@@ -177,6 +177,19 @@
         justify-content: space-between;
         gap: 8px;
       }
+      .col h2[draggable] {
+        cursor: grab;
+        border-radius: 10px;
+      }
+      .col.drag {
+        opacity: 0.4;
+      }
+      .col.ins {
+        box-shadow: -7px 0 0 -2px var(--hot);
+      }
+      .col.end {
+        box-shadow: 7px 0 0 -2px var(--hot);
+      }
       .col h2 span {
         font-weight: 600;
         font-size: 15px;
@@ -649,7 +662,10 @@
             </tr>
           </tbody>
         </table>
-        <p>To rename, reorder or delete a column, edit the Markdown.</p>
+        <p>
+          To reorder columns, drag one by its title, or press Alt + arrows with the title focused.
+          To rename or delete one, edit the Markdown.
+        </p>
 
         <h2>Cards</h2>
         <p>
@@ -1172,6 +1188,33 @@
           commit(card);
         }
 
+        // Reorders columns; without `before`, the column goes to the end.
+        function moveCol(col, before) {
+          const order = model.cols.filter((c) => c !== col);
+          order.splice(before ? order.indexOf(before) : order.length, 0, col);
+          if (order.every((c, i) => c === model.cols[i])) return;
+          const lines = new Map(
+              order.map((c) => [c, [c.head, ...c.items.flatMap((i) => i.lines)]]),
+            ),
+            was = lines.get(model.cols.at(-1)),
+            now = lines.get(order.at(-1)),
+            tail = (l) => l.splice(l.findLastIndex((s) => s.trim()) + 1);
+          // Trailing blank lines stay at the end of the file, with or without a final newline.
+          if (was !== now) {
+            const a = tail(was),
+              b = tail(now);
+            was.push(...b);
+            now.push(...a);
+          }
+          const all = [...model.pre, ...order.flatMap((c) => lines.get(c))].join('\n');
+          if (parse(all).cols.length !== order.length)
+            return say('There is an unclosed code block. Close it in the Markdown before moving.');
+          const from = order
+            .slice(0, order.indexOf(col))
+            .reduce((n, c) => n + lines.get(c).length, model.pre.length);
+          set(all, { from, to: from + lines.get(col).length });
+        }
+
         // A card without a date starts counting today.
         function fill(t) {
           const m = parse(t);
@@ -1327,7 +1370,7 @@
                 const count = `${all.length}${h.max ? ' of ' + h.max : ''}`;
                 return (
                   `<section class="col" data-c="${ci}">` +
-                  `<h2>${esc(h.name)}` +
+                  `<h2 draggable="true" tabindex="0" title="Drag or press Alt + arrows to reorder">${esc(h.name)}` +
                   `<span class="${over ? 'over' : ''}"${over ? ' title="Over the limit"' : ''}>${count}</span></h2>` +
                   `<div class="list">${shown}</div>` +
                   `<form data-add="${ci}"><input id="add-${ci}" placeholder="New card" ` +
@@ -1385,7 +1428,24 @@
           });
           return { col, b };
         };
+        // The column the dragged one will land before; none means the end
+        const colSpot = (e) =>
+          [...B.querySelectorAll('.col:not(.drag)')].find((c) => {
+            const r = c.getBoundingClientRect();
+            return e.clientX < r.left + r.width / 2;
+          });
         B.addEventListener('dragstart', (e) => {
+          const h = e.target.closest?.('.col h2');
+          if (h) {
+            const col = h.parentElement,
+              r = col.getBoundingClientRect();
+            drag = model.cols[col.dataset.c];
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', drag.head);
+            e.dataTransfer.setDragImage(col, e.clientX - r.left, e.clientY - r.top);
+            setTimeout(() => col.classList.add('drag'));
+            return;
+          }
           const c = e.target.closest?.('.card');
           if (!c) return;
           drag = get(c);
@@ -1395,6 +1455,14 @@
         });
         B.addEventListener('dragover', (e) => {
           if (!drag) return;
+          if (drag.head) {
+            e.preventDefault();
+            clear();
+            const c = colSpot(e);
+            if (c) c.classList.add('ins');
+            else [...B.querySelectorAll('.col:not(.drag)')].at(-1)?.classList.add('end');
+            return;
+          }
           const s = spot(e);
           clear();
           if (!s) return;
@@ -1403,6 +1471,13 @@
         });
         B.addEventListener('drop', (e) => {
           if (!drag) return;
+          if (drag.head) {
+            e.preventDefault();
+            const col = drag,
+              c = colSpot(e);
+            drag = null;
+            return moveCol(col, c && model.cols[c.dataset.c]);
+          }
           const s = spot(e);
           if (!s) return;
           e.preventDefault();
@@ -1434,6 +1509,16 @@
           if (c) edit(get(c));
         });
         B.addEventListener('keydown', (e) => {
+          if (e.target.matches('.col h2')) {
+            const ci = +e.target.parentElement.dataset.c,
+              to = ci + { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            if (!e.altKey || isNaN(to)) return;
+            e.preventDefault();
+            if (!model.cols[to]) return;
+            moveCol(model.cols[ci], model.cols[to > ci ? to + 1 : to]);
+            B.querySelectorAll('.col h2')[to].focus();
+            return;
+          }
           if (!e.target.classList.contains('card')) return;
           const k = get(e.target),
             ci = +e.target.dataset.c,

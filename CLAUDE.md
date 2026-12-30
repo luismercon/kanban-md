@@ -59,7 +59,8 @@ There are no automated tests. When changing the parser, dates or file saving, go
 
 ### Board
 - Move cards: drag with the mouse, Alt + arrows with the card focused, or the "Column" field in the card modal. Dragging does not work on touch; on phones, use the modal.
-- Create a card in the field at the foot of the column (accepts `#`, `!` and `due:` in the text) and a column in the field on the right. Renaming, reordering or deleting columns is done only in the Markdown.
+- Create a card in the field at the foot of the column (accepts `#`, `!` and `due:` in the text) and a column in the field on the right. Renaming or deleting columns is done only in the Markdown.
+- Reorder columns: drag by the title with the mouse, or Alt + left/right arrows with the title focused. On touch, edit the Markdown.
 - Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card.
 - Filter by text and undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
 - The column counter shows "N of limit" and stands out when over the limit, without blocking. An overdue card shows "Overdue".
@@ -95,8 +96,9 @@ There are no automated tests. When changing the parser, dates or file saving, go
 Everything is in the only `<script>` in `kanban.html`.
 
 - `parse(text)` returns `{pre, cols: [{head, items}]}`. Every line of the file is kept in some block: `pre`, `head`, a card (`card: true`) or loose text. `flat(model)` joins it all back without loss. **Preserve that property.**
-- `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `paint`, the card modal the "File format" help and the "Help" page.
+- `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `paint`, the card modal, the "File format" help and the "Help" page.
 - `put` and `move` change the model; `commit(card)` turns it into text and calls `set`.
+- `moveCol(col, before)` reorders columns by moving whole blocks of lines. It keeps the blank lines at the end of the file in place and refuses a move that would leave an unclosed code block swallowing other columns. During a drag, `drag` is a card or a column (a column has `head`).
 - `set(text)` is the single point of change: it records undo, rebuilds the model, stores the draft, redraws with `draw` (board) and `paint` (editor), and schedules the save.
 - `stamp` writes `since:`, `fill` fills in cards without a date, and `ages` and `setAges` read and write the aging pace.
 - `connect(handle)` links a file and `load(file)` only opens one. `adopt` puts file content on the board. `syncNow` compares with the disk and saves through `write`.
@@ -131,6 +133,7 @@ Suggested but not yet approved. Ask before implementing.
 
 - Opening a card and saving without changes leaves the text identical, including with loose text, blank lines and code blocks.
 - Moving to an empty column, to the last column, and in a file with no final newline.
+- Reordering columns: to the start, the middle and the end, with and without a final newline.
 - `since:` when creating, moving, reordering, editing and undoing.
 - `aging` in a file without a title and in a file with `---` frontmatter.
 - A CRLF file stays CRLF when saved and when downloaded.
