@@ -79,7 +79,7 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 - Whatever is typed in a card stays in that card: unindented lines are indented, and an unclosed code block is closed. A text left blank is not saved.
 - Check subtasks directly on the card.
 - A date that doesn't exist (`due:2026-02-31`) can't be shown by the date field: the modal warns about it and keeps the text until the user picks another date.
-- The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Aging", "Theme" and "Language".
+- The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Show file location", "Aging", "Theme" and "Language".
 - "Theme" is System (default), Light or Dark. "Language" is English or Portuguese; without a choice, the board follows the browser and falls back to English. Both are preferences of the browser, not of the board: they live in `localStorage` (key `kanban-md-prefs`), never in the file.
 - With an empty file or none, the board shows a first screen with "Create board", "Open .md" and "See an example". The example has dates relative to today and doesn't count as an unsaved change until edited; it isn't offered while a file is connected, so it can't end up in it.
 - Filter by text, by tag, or both. The collapsible "Tags" menu under the toolbar lists every card tag with its card count, ignoring case; a card shows if it has any of the chosen tags. When closed, the menu still names the chosen tags. The filter is never saved; each tab has its own while the page is open.
@@ -93,6 +93,7 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 - "×" on the current tab, or Delete on a focused one, closes it without touching the file. It asks first only when there are changes that are not in a file.
 - With a tab focused, the arrows, Home and End move between tabs, and Enter opens one.
 - A dot marks a tab with unsaved changes or no access to its file. It doesn't appear while a save is on its way.
+- The browser never gives the page a file's path, only its name. Instead, "Open .md" starts in the folder of the current file (`startIn`), and "Show file location", in "More", opens that same window. It is hidden without a connected file.
 - Cards don't move between boards, and tabs can't be reordered.
 
 ### Done columns

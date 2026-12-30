@@ -376,6 +376,7 @@
         <div id="menu" popover>
           <button id="copy">Copy Markdown</button>
           <button id="save" hidden>Download .md</button>
+          <button id="place" hidden>Show file location</button>
           <button id="age">Aging</button>
           <fieldset>
             <legend>Theme</legend>
@@ -1279,6 +1280,11 @@
         <p>
           “×”, or Delete with the tab focused, closes the tab and leaves the file where it is. The
           open tabs are remembered by this browser.
+        </p>
+        <p>
+          Lost track of a file? “Show file location”, in “More”, opens the file window in its
+          folder. The browser doesn't tell the page the path, so the board can't write it on screen.
+          This works in Chrome and Edge.
         </p>
 
         <h2>Saving</h2>
@@ -2735,6 +2741,7 @@
             : some && dirty && (direct ? 'Save to file' : !$('save').hidden && 'Download .md');
           $('link').hidden = !act;
           $('link').textContent = tr(act || '');
+          $('place').hidden = !handle;
           $('nob').hidden = !copies || !dirty || !some;
           drawTabs();
         }
@@ -3125,16 +3132,21 @@
             say(tr('{0} created. From now on, changes save to it automatically.', name));
           });
         }
+        // The page can't know a file's folder, but the browser can open its window there
         $('open').onclick = async () => {
           if (!direct) return $('file').click();
           let h;
           try {
-            [h] = await showOpenFilePicker({ types: TYPES });
+            [h] = await showOpenFilePicker({ types: TYPES, ...(handle && { startIn: handle }) });
           } catch (e) {
             if (e.name !== 'AbortError') $('file').click();
             return;
           }
           connect(h);
+        };
+        $('place').onclick = () => {
+          say(tr('The window opens in the folder where {0} is. Close it to come back.', name));
+          $('open').click();
         };
         $('file').onchange = (e) => {
           load(e.target.files[0]);

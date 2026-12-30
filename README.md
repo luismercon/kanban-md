@@ -24,7 +24,7 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 
 Click a card to edit its Markdown right on the board; clicking outside saves it.
 
-To work on more than one board, click **+** or **Open .md**: each file gets its own tab. Closing a tab leaves its file where it is.
+To work on more than one board, click **+** or **Open .md**: each file gets its own tab. Closing a tab leaves its file where it is. To find a file again, **More > Show file location** opens the file window in its folder (Chrome and Edge).
 
 The save state is next to the file name. When something needs your attention, a button appears beside it:
 

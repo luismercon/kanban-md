@@ -17,6 +17,9 @@ window.LANGS['pt-BR'] = {
     More: 'Mais',
     'Copy Markdown': 'Copiar Markdown',
     'Download .md': 'Baixar .md',
+    'Show file location': 'Mostrar local do arquivo',
+    'The window opens in the folder where {0} is. Close it to come back.':
+      'A janela abre na pasta onde está {0}. Feche-a para voltar.',
     Aging: 'Envelhecimento',
     Theme: 'Tema',
     System: 'Sistema',
@@ -355,6 +358,11 @@ window.LANGS['pt-BR'] = {
 <p>
   “×”, ou Delete com a aba em foco, fecha a aba e deixa o arquivo onde está. As abas
   abertas ficam guardadas neste navegador.
+</p>
+<p>
+  Não lembra onde está um arquivo? “Mostrar local do arquivo”, em “Mais”, abre a janela de
+  arquivos na pasta dele. O navegador não informa o caminho à página, então o quadro não
+  consegue mostrá-lo na tela. Funciona no Chrome e no Edge.
 </p>
 
 <h2>Salvar</h2>
