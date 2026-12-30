@@ -463,7 +463,7 @@
           <ul>
             <li><code># Title</code> names the board</li>
             <li><code>## Column (limit: 3)</code> creates a column; the limit is optional</li>
-            <li><code>- [ ] Card #tag @person !high due:2027-01-15</code></li>
+            <li><code>- [ ] Card #tag !high due:2027-01-15</code></li>
             <li>
               <code>since:2026-12-30</code> is when the card entered the column, written by the
               board; without it, counting starts today. Done cards don't age
@@ -555,9 +555,8 @@
               <option>low</option>
             </select></label
           >
-          <label>Tags<input id="fg" placeholder="design site" /></label>
-          <label>People<input id="fw" placeholder="anna ben" /></label>
         </div>
+        <label>Tags<input id="fg" placeholder="design site" /></label>
         <div class="g">
           <label>Due date<input id="fd" type="date" /></label>
           <label>In column since<input id="fs" type="date" /></label>
@@ -758,14 +757,12 @@
               box: x !== undefined,
               done: /x/i.test(x || ''),
               tags: [],
-              who: [],
               prio: '',
               due: '',
               since: '',
             };
           r.title = (' ' + rest)
             .replace(/\s#([\p{L}\d_/-]+)(?=\s|$)/gu, (_, v) => (r.tags.push(v), ''))
-            .replace(/\s@([\p{L}\d_.-]+)(?=\s|$)/gu, (_, v) => (r.who.push(v), ''))
             .replace(/\s!(high|medium|low)(?=\s|$)/i, (_, v) => ((r.prio = v.toLowerCase()), ''))
             .replace(/\sdue:(\d{4}-\d\d-\d\d)(?=\s|$)/i, (_, v) => ((r.due = v), ''))
             .replace(SINCE, (_, v) => ((r.since = v), ''))
@@ -777,7 +774,6 @@
             r.bul + (r.box ? ` [${r.done ? 'x' : ' '}]` : ''),
             r.title,
             ...r.tags.map((t) => '#' + t),
-            ...r.who.map((t) => '@' + t),
             r.prio && '!' + r.prio,
             r.due && 'due:' + r.due,
             r.since && 'since:' + r.since,
@@ -972,7 +968,6 @@
               `<span class="${late ? 'hot' : ''}">${late ? 'Overdue: ' : 'Due '}${day(r.due)}</span>`,
             age && `<span>${n} day${n > 1 ? 's' : ''} in column</span>`,
             ...r.tags.map((t) => `<b>#${esc(t)}</b>`),
-            ...r.who.map((t) => `<span>@${esc(t)}</span>`),
           ]
             .filter(Boolean)
             .join('');
@@ -1036,7 +1031,7 @@
               const s = h
                 ? esc(l)
                 : esc(l).replace(
-                    /(^|\s)((?:#|@|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
+                    /(^|\s)((?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
                     '$1<span class="m">$2</span>',
                   );
               return `<div class="${h}${i >= from && i < to ? ' new' : ''}">${s || '<br>'}</div>`;
@@ -1168,7 +1163,6 @@
           const r = info(k);
           $('ft').value = r.title;
           $('fg').value = r.tags.join(' ');
-          $('fw').value = r.who.join(' ');
           $('fp').value = r.prio;
           $('fd').value = r.due;
           $('fs').value = r.since;
@@ -1192,17 +1186,14 @@
           e.preventDefault();
           const k = cur,
             r = info(k),
-            w = (i, c) =>
-              $(i)
-                .value.split(/[\s,]+/)
-                .map((s) => s.replace(c, ''))
-                .filter(Boolean),
             b = $('fb').value;
           const was = head(r);
           Object.assign(r, {
             title: $('ft').value.trim(),
-            tags: w('fg', /^#/),
-            who: w('fw', /^@/),
+            tags: $('fg')
+              .value.split(/[\s,]+/)
+              .map((s) => s.replace(/^#/, ''))
+              .filter(Boolean),
             prio: $('fp').value,
             due: $('fd').value,
             since: $('fs').value,

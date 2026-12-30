@@ -35,7 +35,7 @@ There are no automated tests. When changing the parser, dates or file saving, go
 
 ## In progress (limit: 2)
 
-- [ ] Pricing page layout #design @anna !high due:2027-01-05 since:2026-12-15
+- [ ] Pricing page layout #design !high due:2027-01-05 since:2026-12-15
   Description in simple **Markdown**.
   - [x] Finished subtask
   - [ ] Open subtask
@@ -47,7 +47,7 @@ There are no automated tests. When changing the parser, dates or file saving, go
 | `## Column` | A column. `(limit: N)` is optional; `wip` is also accepted |
 | Unindented list item | A card. Accepts `-`, `*` or `+`, with or without `[ ]` |
 | Indented lines under the card | Description; an indented `- [ ]` is a subtask |
-| `#tag`, `@person` | May repeat |
+| `#tag` | May repeat |
 | `!high`, `!medium`, `!low` | Priority |
 | `due:YYYY-MM-DD` | Due date |
 | `since:YYYY-MM-DD` | Day the card entered its current column |
@@ -59,7 +59,7 @@ There are no automated tests. When changing the parser, dates or file saving, go
 
 ### Board
 - Move cards: drag with the mouse, Alt + arrows with the card focused, or the "Column" field in the card modal. Dragging does not work on touch; on phones, use the modal.
-- Create a card in the field at the foot of the column (accepts `#`, `@`, `!` and `due:` in the text) and a column in the field on the right. Renaming, reordering or deleting columns is done only in the Markdown.
+- Create a card in the field at the foot of the column (accepts `#`, `!` and `due:` in the text) and a column in the field on the right. Renaming, reordering or deleting columns is done only in the Markdown.
 - Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card.
 - Filter by text and undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
 - The column counter shows "N of limit" and stands out when over the limit, without blocking. An overdue card shows "Overdue".
@@ -110,6 +110,7 @@ Conventions:
 ## Recorded decisions
 
 - **Git as sharing: dropped.** We once built a local server with commit + push and pull buttons. The author gave up on it: a team would hardly use it. Whoever wants to can version the `.md` on their own. Do not reintroduce it without being asked.
+- **Assigning people (`@name`): removed.** The board is for one person. An `@name` in a file is now plain title text. Do not reintroduce it without being asked.
 - **Settings in the file, not the browser.** The aging pace travels with the board.
 - **Data outside the HTML.** The sample is in `data/template.md`; the page starts empty.
 - **Save straight to the file, without a local server.** A server would need a terminal, against principle 3.
