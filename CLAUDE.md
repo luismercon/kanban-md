@@ -1,6 +1,6 @@
 # Kanban in Markdown
 
-A Kanban board whose only data source is a `.md` file. Editing the text redraws the board; changing the board rewrites the text.
+A Kanban board whose only data source is a `.md` file. Several files can be open at once, one per tab. Editing the text redraws the board; changing the board rewrites the text.
 
 Code, comments, file format, sample data, documentation and commit messages are in English. The interface is in English and Brazilian Portuguese; the only Portuguese in the project is that translation, in `lang/pt-BR.js`.
 
@@ -24,6 +24,14 @@ Commands, after `npm install`:
 - `npm run format`: Prettier only.
 
 There are no automated tests. When changing the parser, dates or file saving, go through "What to check".
+
+## Workflow
+
+Never work directly on `main`: GitHub Pages publishes it on every push.
+
+1. Create a branch before the first edit of any feature or fix.
+2. Commit there, push it and open a pull request.
+3. Merge into `main` through the pull request, once the author approves it.
 
 ## Principles
 
@@ -74,9 +82,18 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Aging", "Theme" and "Language".
 - "Theme" is System (default), Light or Dark. "Language" is English or Portuguese; without a choice, the board follows the browser and falls back to English. Both are preferences of the browser, not of the board: they live in `localStorage` (key `kanban-md-prefs`), never in the file.
 - With an empty file or none, the board shows a first screen with "Create board", "Open .md" and "See an example". The example has dates relative to today and doesn't count as an unsaved change until edited; it isn't offered while a file is connected, so it can't end up in it.
-- Filter by text, by tag, or both. The collapsible "Tags" menu under the toolbar lists every card tag with its card count, ignoring case; a card shows if it has any of the chosen tags. When closed, the menu still names the chosen tags. The filter is never saved, and opening another file clears it.
-- Undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
+- Filter by text, by tag, or both. The collapsible "Tags" menu under the toolbar lists every card tag with its card count, ignoring case; a card shows if it has any of the chosen tags. When closed, the menu still names the chosen tags. The filter is never saved; each tab has its own while the page is open.
+- Undo (button or Ctrl/Cmd+Z, up to 100 steps). Each tab has its own history, so one board can't be undone into another's file.
 - The column counter shows "N of limit" and stands out when over the limit, without blocking. An overdue card shows "Overdue".
+
+### Tabs
+- The bar below the toolbar has one tab per open file, named after the board title or, without one, the file. It is hidden while the only tab is the blank first screen.
+- "+" opens a tab with the first screen, or goes to the blank one. "Open .md" and dropping a file use a new tab, or the current one if it is blank. A file that is already open brings up its tab.
+- Changing tabs first saves the card being written and the pending changes. Only the board on screen reads and writes its file: a file changed outside is reloaded when its tab is shown.
+- "×" on the current tab, or Delete on a focused one, closes it without touching the file. It asks first only when there are changes that are not in a file.
+- With a tab focused, the arrows, Home and End move between tabs, and Enter opens one.
+- A dot marks a tab with unsaved changes or no access to its file. It doesn't appear while a save is on its way.
+- Cards don't move between boards, and tabs can't be reordered.
 
 ### Done columns
 - Those starting with "Done", "Complete" or "Finished", or with "Conclu", "Feito/a" or "Pronto/a", whatever the interface language.
@@ -94,14 +111,15 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - The "Help" button opens a page with the file syntax and how to use the board; "About", reached from there, explains the project. Both live in `kanban.html`, at `#help` and `#about`, and replace the board on screen without touching its state.
 
 ### File and persistence
-- **Chrome and Edge:** "Open .md", or dropping a file on the page, connects the board to that file through the File System Access API. Every change is then saved to it.
+- **Chrome and Edge:** "Open .md", or dropping a file on the page, connects a tab to that file through the File System Access API. Every change is then saved to it.
 - The browser never lets the page read `data/markdown.md` on its own: the user picks it once. On later visits the board reopens it, or shows "Reconnect" when the browser asks for permission again.
 - **Other browsers (Brave, Firefox, Safari):** they don't offer the File System Access API to the page. Brave is Chromium-based but has it off by default, so check for `showOpenFilePicker`, never the browser's name. The first screen and the line beside the title say so and point to Chrome or Edge. The board opens a copy; the user must download the result and replace the file.
 - The file name and its state are always visible beside the board title: "Saved", "Saving…", "Not saved" or "No access to file". While connected, a pending change shows "Saving…"; "Not saved" means the save failed or there is no connected file, and it always comes with a button: "Try again" (the save failed), "Reconnect" (no permission), "Save to file" (creates a file for a board made in the page) or, without direct file access, "Download .md".
 - When the file changes outside the board, it is reloaded if nothing is pending here. If both sides changed, a modal asks which version to keep. Never overwrite an outside change without asking.
 - Only UTF-8 files are opened, so that saving can't corrupt others.
-- A draft lives in `localStorage` (key `kanban-md-v2`, `{text, name, eol, dirty, seen}`). `dirty` means there are changes not yet in the file; `seen` is the file's date at the last read or write. Older drafts without these two fields count as unsaved.
-- IndexedDB (same name) holds only the reference to the file, never board data.
+- Each tab has a draft in `localStorage` (key `kanban-md-v2:<id>`, `{text, name, eol, dirty, seen}`), and `kanban-md-tabs` (`{ids, at}`) holds the order and the current tab. A draft missing from that list comes back as a tab, so two open windows can't lose one. `dirty` means there are changes not yet in the file; `seen` is the file's date at the last read or write. Older drafts without these two fields count as unsaved.
+- IndexedDB (`kanban-md-v2`) holds only the references to the files, by tab id, never board data.
+- Before tabs there was one draft, in the key `kanban-md-v2`, and one reference, `handle`. They become the tab with id `0`.
 - When the format changes, old drafts and files must still open.
 
 ## How the code works
@@ -115,7 +133,9 @@ Everything is in the `<script>` at the end of `kanban.html`, except the few line
 - `moveCol(col, before)` reorders columns by moving whole blocks of lines. It keeps the blank lines at the end of the file in place and refuses a move that would leave an unclosed code block swallowing other columns. During a drag, `drag` is a card or a column (a column has `head`).
 - `set(text)` is the single point of change: it records undo, rebuilds the model, stores the draft, redraws with `draw` (board) and `paint` (editor), and schedules the save.
 - `stamp` writes `since:`, `fill` fills in cards without a date, and `ages` and `setAges` read and write the aging pace.
-- `connect(handle)` links a file and `load(file)` only opens one. `adopt` puts file content on the board. `syncNow` compares with the disk and saves through `write`.
+- `text`, `model`, `name`, `handle`, `dirty` and the other state variables are always the board on screen. `tabs` holds all the boards and `tab` the current one; `keepTab` copies the variables into it and `showTab` brings another one in. New state per board must go into `fresh`, `keepTab` and `showTab`.
+- Change boards only inside the queue, after `settle`, with `turn`. That is what guarantees that a save ends in the file of its own board. After an `await` outside the queue, check that `tab` is still the same.
+- `connect(handle)` links a file and `load(file)` only opens one; `land` picks the tab for it. `adopt` puts file content on the board. `syncNow` compares with the disk and saves through `write`.
 - File operations go through `enqueue`, one at a time; use `sync`, not `syncNow`, outside the queue. The board is not reloaded during a drag, while a card is being written or with a modal open (`busy`), because `cur`, `drag` and `writing` point into the current model.
 - `openCard` turns a card into its editor and `writing` holds it. `absorb` puts the text back into the card; `commit` calls it first, so another change made meanwhile (a subtask, a drag) saves both. Code that changes the text without `commit` must call `absorb` before reading the model.
 - `route` shows the board, "Help" or "About" according to `location.hash`. While a page is open, board shortcuts and file drops are ignored (`$('main').hidden`).
@@ -139,6 +159,7 @@ Conventions:
 - **Git as sharing: dropped.** We once built a local server with commit + push and pull buttons. The author gave up on it: a team would hardly use it. Whoever wants to can version the `.md` on their own. Do not reintroduce it without being asked.
 - **Assigning people (`@name`): removed.** The board is for one person. An `@name` in a file is now plain title text. Do not reintroduce it without being asked.
 - **Settings in the file, not the browser.** The aging pace travels with the board.
+- **Open tabs in the browser, not in a file.** Which files are open is a preference of the browser, like the theme. Each board's data stays in its own `.md`.
 - **Data outside the HTML.** The full sample is in `data/template.md`; the page starts empty. The only board text in the HTML is the short example behind "See an example".
 - **Save straight to the file, without a local server.** A server would need a terminal, against principle 3.
 
@@ -166,6 +187,8 @@ Suggested but not yet approved. Ask before implementing.
 - A CRLF file stays CRLF when saved and when downloaded.
 - Reloading the page keeps the draft and reconnects the file.
 - File changed outside: with nothing pending, with pending changes (all three modal answers), and with a card open, in place and in the modal.
+- Tabs: changing during a save, with a card open, after a failed save and with the file changed outside; the same file opened twice; two files with the same name; undo and filter in each tab.
+- Closing a tab: saved, unsaved, in the background, and the last one. Reloading with several tabs, and with a draft from before tabs.
 - Permission denied, file deleted, non-UTF-8 file, and a browser without `showOpenFilePicker`.
 - Both languages, switching between them with a file connected, and `kanban.html` alone, without `lang/`.
 - Light and dark themes, at 380 and 1280 px wide.
