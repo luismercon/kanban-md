@@ -750,8 +750,8 @@
           </li>
           <li><strong>Edit or delete:</strong> click the card, or press Enter with it focused.</li>
           <li>
-            <strong>Create:</strong> type in “New card”, at the foot of the column. Tags, priority
-            and due date work there too.
+            <strong>Create:</strong> type in “New card”, at the foot of the column. The card goes to
+            the top. Tags, priority and due date work there too.
           </li>
           <li><strong>Undo:</strong> use the button or Ctrl+Z (Cmd+Z on a Mac).</li>
         </ul>
@@ -1550,8 +1550,9 @@
                   `- [${DONE.test(colInfo(c).name) ? 'x' : ' '}] ${SINCE.test(' ' + v) ? v : stamp(v)}`,
                 ],
               };
-            put(k, c);
+            put(k, c, cards(c)[0]); // at the top of the column
             commit(k);
+            document.querySelectorAll('.list')[a].scrollTop = 0;
             $('add-' + a).focus();
           } else {
             const l = flat(model);
