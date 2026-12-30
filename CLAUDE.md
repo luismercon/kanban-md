@@ -66,7 +66,8 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - Reorder columns: drag by the title with the mouse, or Alt + left/right arrows with the title focused. On touch, edit the Markdown.
 - Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card. Esc and "Cancel" ask before discarding changes, inside the same modal.
 - A date that doesn't exist (`due:2026-02-31`) can't be shown by the date field: the modal warns about it and keeps the text until the user picks another date.
-- The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md" and "Aging".
+- The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Aging" and "Theme".
+- "Theme" is System (default), Light or Dark. It is a preference of the browser, not of the board: it lives in `localStorage` (key `kanban-md-prefs`), never in the file.
 - With an empty file or none, the board shows a first screen with "Create board", "Open .md" and "See an example". The example has dates relative to today and doesn't count as an unsaved change until edited; it isn't offered while a file is connected, so it can't end up in it.
 - Filter by text, by tag, or both. The collapsible "Tags" menu under the toolbar lists every card tag with its card count, ignoring case; a card shows if it has any of the chosen tags. When closed, the menu still names the chosen tags. The filter is never saved, and opening another file clears it.
 - Undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
@@ -100,7 +101,7 @@ There are no automated tests. When changing the parser, dates or file saving, go
 
 ## How the code works
 
-Everything is in the only `<script>` in `kanban.html`.
+Everything is in the `<script>` at the end of `kanban.html`, except the few lines in the `<head>` that apply the theme.
 
 - `parse(text)` returns `{pre, cols: [{head, items}]}`. Every line of the file is kept in some block: `pre`, `head`, a card (`card: true`) or loose text. `flat(model)` joins it all back without loss. **Preserve that property.**
 - `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `paint`, the card modal, the "File format" help and the "Help" page.
@@ -119,6 +120,7 @@ Conventions:
 - Text from the file goes through `esc` or `inline` before entering HTML.
 - Prettier does not format template literals. Break long ones by hand, without adding whitespace to the generated HTML.
 - Dates are always local: use `today()` and `iso()`, never `toISOString()`.
+- A small script in the `<head>` applies the chosen theme before the first paint, through `data-theme` on `<html>`. Without a choice there is no attribute and the system decides.
 - Colors are variables in `:root` with `light-dark()`. Every visual change must work in the light and dark themes.
 - `window.claude` exists only in the version hosted as an artifact in Claude (download and state between versions). Elsewhere the code uses browser APIs. If the project is local only, those parts can go.
 

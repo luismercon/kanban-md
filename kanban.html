@@ -17,6 +17,15 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono&display=swap"
     />
+    <script>
+      // The chosen theme goes in before the first paint, so the page doesn't flash
+      try {
+        const { theme } = JSON.parse(localStorage.getItem('kanban-md-prefs')) || {};
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {
+        // storage blocked or unreadable: follow the system
+      }
+    </script>
     <style>
       :root {
         color-scheme: light dark;
@@ -183,6 +192,64 @@
       #menu button:hover {
         background: var(--col);
       }
+      #menu fieldset {
+        margin: 6px 0 0;
+        padding: 12px 15px;
+        border: 0;
+        border-top: 1px solid var(--line);
+      }
+      #menu fieldset + fieldset {
+        margin: 0;
+      }
+      #menu legend {
+        float: left; /* inside the box, below its top line */
+        width: 100%;
+        margin-bottom: 8px;
+        padding: 0;
+        font-weight: 600;
+      }
+      /* One choice out of a few: equal segments in a track, the chosen one filled */
+      .pick {
+        clear: both;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        padding: 4px;
+        border-radius: 8px;
+        background: var(--col);
+      }
+      .pick label {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: max-content;
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: 5px;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .pick label:hover {
+        background: var(--land);
+      }
+      .pick label:has(:checked) {
+        background: var(--ink);
+        color: var(--land);
+      }
+      .pick label:has(:focus-visible) {
+        outline: 3px solid var(--hot);
+        outline-offset: 1px;
+      }
+      .pick input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        min-height: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
       #tags {
         flex-basis: 100%;
       }
@@ -253,6 +320,14 @@
           <button id="copy">Copy Markdown</button>
           <button id="save" hidden>Download .md</button>
           <button id="age">Aging</button>
+          <fieldset>
+            <legend>Theme</legend>
+            <div class="pick">
+              <label><input type="radio" name="theme" value="" checked />System</label>
+              <label><input type="radio" name="theme" value="light" />Light</label>
+              <label><input type="radio" name="theme" value="dark" />Dark</label>
+            </div>
+          </fieldset>
         </div>
         <a class="btn" id="help" href="#help">Help</a>
       </div>
@@ -956,6 +1031,10 @@
             choose one or more. Cards with any of the chosen tags are shown.
           </li>
           <li><strong>Undo:</strong> use the button or Ctrl+Z (Cmd+Z on a Mac).</li>
+          <li>
+            <strong>Theme:</strong> choose System, Light or Dark in “More”. The choice stays in this
+            browser, not in the file.
+          </li>
         </ul>
 
         <h2>Saving</h2>
@@ -2039,6 +2118,30 @@
           true,
         );
         addEventListener('resize', () => $('menu').hidePopover());
+        // How this browser shows the board, not board data: it stays out of the file
+        const PREFS = 'kanban-md-prefs';
+        let prefs = {};
+        try {
+          prefs = JSON.parse(localStorage.getItem(PREFS)) || {};
+        } catch {
+          // storage blocked or unreadable: use the defaults
+        }
+        function prefer(key, v) {
+          prefs[key] = v;
+          try {
+            localStorage.setItem(PREFS, JSON.stringify(prefs));
+          } catch {
+            // no space or blocked: the choice lasts until the page closes
+          }
+        }
+        for (const e of document.getElementsByName('theme')) {
+          e.checked = e.value === (prefs.theme || '');
+          e.onchange = () => {
+            prefer('theme', e.value);
+            if (e.value) document.documentElement.dataset.theme = e.value;
+            else delete document.documentElement.dataset.theme;
+          };
+        }
         const A = ['a0', 'a1', 'a2'].map($),
           putAges = (a) =>
             A.forEach((e, i) => {
