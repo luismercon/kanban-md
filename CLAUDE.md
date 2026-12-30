@@ -76,6 +76,9 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - Cards marked `[x]` or in a done column don't age and don't get an automatic date in that fill.
 - The "Aging" button opens a modal to set the days, turn aging off or restore the default. The three values are increasing integers; in the file, an invalid value falls back to the default. There is one pace per board, not per column.
 
+### Help and About
+- The "Help" button opens a page with the file syntax and how to use the board; "About", reached from there, explains the project. Both live in `kanban.html`, at `#help` and `#about`, and replace the board on screen without touching its state.
+
 ### File and persistence
 - **Chrome and Edge:** "Open .md", or dropping a file on the page, connects the board to that file through the File System Access API. Every change is then saved to it.
 - The browser never lets the page read `data/markdown.md` on its own: the user picks it once. On later visits the board reopens it, or shows "Reconnect" when the browser asks for permission again.
@@ -92,12 +95,14 @@ There are no automated tests. When changing the parser, dates or file saving, go
 Everything is in the only `<script>` in `kanban.html`.
 
 - `parse(text)` returns `{pre, cols: [{head, items}]}`. Every line of the file is kept in some block: `pre`, `head`, a card (`card: true`) or loose text. `flat(model)` joins it all back without loss. **Preserve that property.**
-- `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `paint`, the card modal and the "File format" help.
+- `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `paint`, the card modal the "File format" help and the "Help" page.
 - `put` and `move` change the model; `commit(card)` turns it into text and calls `set`.
 - `set(text)` is the single point of change: it records undo, rebuilds the model, stores the draft, redraws with `draw` (board) and `paint` (editor), and schedules the save.
 - `stamp` writes `since:`, `fill` fills in cards without a date, and `ages` and `setAges` read and write the aging pace.
 - `connect(handle)` links a file and `load(file)` only opens one. `adopt` puts file content on the board. `syncNow` compares with the disk and saves through `write`.
 - File operations go through `enqueue`, one at a time; use `sync`, not `syncNow`, outside the queue. The board is not reloaded during a drag or with a modal open (`busy`), because `cur` and `drag` point into the current model.
+- `route` shows the board, "Help" or "About" according to `location.hash`. While a page is open, board shortcuts and file drops are ignored (`$('main').hidden`).
+- Do not use the `.card`, `.col` or `.list` classes in those pages: the board code selects them across the whole document.
 - The editor is a transparent `<textarea>` over a colored layer (`#hl`). Both need the same font, spacing and wrapping.
 
 Conventions:

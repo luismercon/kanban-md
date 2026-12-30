@@ -127,7 +127,7 @@
         color: var(--soft);
       }
     </style>
-    <header>
+    <header id="top">
       <h1 id="title"></h1>
       <div>
         <input id="q" type="search" placeholder="Filter cards" aria-label="Filter cards" />
@@ -139,6 +139,7 @@
         <button id="save" hidden>Download .md</button>
         <button id="age">Aging</button>
         <button id="tog" aria-controls="src">Show Markdown</button>
+        <a class="btn" id="help" href="#help">Help</a>
       </div>
       <p id="msg" role="status"></p>
     </header>
@@ -428,6 +429,7 @@
         padding-left: 18px;
       }
       code {
+        font-variant-ligatures: none; /* otherwise --> turns into an arrow */
         font-family: 'Overpass Mono', monospace;
         overflow-wrap: anywhere;
       }
@@ -481,6 +483,321 @@
         </details>
       </section>
     </main>
+
+    <style>
+      a.btn {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--land);
+        color: inherit;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a.btn:hover {
+        border-color: var(--ink);
+      }
+      a.btn[aria-current] {
+        background: var(--ink);
+        color: var(--land);
+      }
+      #page {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      #page nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      #page nav :first-child {
+        margin-right: auto;
+      }
+      #page article {
+        flex: 1;
+        overflow: auto;
+        background: var(--land);
+        padding: 32px max(16px, calc(50% - 380px)) 64px;
+        line-height: 1.55;
+      }
+      #page h1:focus {
+        outline: none;
+      }
+      #page h2 {
+        font-size: 21px;
+        font-weight: 800;
+        line-height: 1.2;
+        margin: 36px 0 10px;
+      }
+      #page p {
+        margin: 0 0 12px;
+      }
+      #page h1 + p {
+        margin-top: 12px;
+        font-size: 18px;
+        color: var(--soft);
+      }
+      #page :is(ul, ol) {
+        margin: 0 0 12px;
+        padding-left: 22px;
+      }
+      #page li {
+        margin-bottom: 6px;
+      }
+      #page a:not(.btn) {
+        color: var(--hot);
+      }
+      #page code {
+        font-size: 0.9em;
+        color: var(--brown);
+      }
+      #page pre {
+        margin: 0 0 16px;
+        padding: 14px 16px;
+        border-radius: 8px;
+        background: var(--col);
+        white-space: pre-wrap;
+        line-height: 1.6;
+      }
+      #page pre code {
+        color: var(--ink);
+      }
+      #page table {
+        width: 100%;
+        margin-bottom: 16px;
+        border-collapse: collapse;
+      }
+      #page :is(th, td) {
+        padding: 9px 12px 9px 0;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+      #page th:first-child {
+        width: 42%;
+      }
+      .stages {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+        font-size: 14px;
+      }
+    </style>
+    <div id="page" hidden>
+      <nav aria-label="Help and about">
+        <a class="btn" href="#board-view">Back to board</a>
+        <a class="btn" href="#help">Help</a>
+        <a class="btn" href="#about">About</a>
+      </nav>
+
+      <article id="p-help" hidden>
+        <h1 tabindex="-1">Help</h1>
+        <p>How to write the Markdown file and use the board.</p>
+
+        <h2>A complete board</h2>
+        <p>Copy this example into an <code>.md</code> file and adapt it.</p>
+        <pre><code># New website
+
+&lt;!-- aging: 7, 14, 30 --&gt;
+
+## To do
+
+- [ ] Set up the domain #infra !high due:2027-01-15
+  Use the same registrar as the **old site**.
+  - [x] Buy the domain
+  - [ ] Point the DNS
+
+## In progress (limit: 2)
+
+- [ ] Pricing page layout #design
+
+## Done
+
+- [x] Choose the color palette #design</code></pre>
+
+        <h2>Board and columns</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Write</th>
+              <th>To</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code># Title</code></td>
+              <td>Name the board. It goes before the columns.</td>
+            </tr>
+            <tr>
+              <td><code>## Column</code></td>
+              <td>Create a column. The order in the file is the order on screen.</td>
+            </tr>
+            <tr>
+              <td><code>## Column (limit: 3)</code></td>
+              <td>
+                Limit the cards in the column. The counter stands out when it goes over, but nothing
+                is blocked.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>To rename, reorder or delete a column, edit the Markdown.</p>
+
+        <h2>Cards</h2>
+        <p>
+          Every list item without indentation is a card. Details go on the same line as the title,
+          in any order, separated by spaces.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Write</th>
+              <th>To</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>- [ ] Title</code></td>
+              <td>Create an open card.</td>
+            </tr>
+            <tr>
+              <td><code>- [x] Title</code></td>
+              <td>Mark the card as done.</td>
+            </tr>
+            <tr>
+              <td><code>#design</code></td>
+              <td>Add a tag. A card can have several; use a hyphen instead of a space.</td>
+            </tr>
+            <tr>
+              <td><code>!high</code> <code>!medium</code> <code>!low</code></td>
+              <td>Set the priority.</td>
+            </tr>
+            <tr>
+              <td><code>due:2027-01-15</code></td>
+              <td>Set the due date, as year-month-day. After it, the card shows “Overdue”.</td>
+            </tr>
+            <tr>
+              <td><code>since:2026-12-30</code></td>
+              <td>
+                Record when the card entered the column. The board writes this date by itself.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Description and subtasks</h2>
+        <p>Indent the lines below the card with two spaces.</p>
+        <pre><code>- [ ] Publish the site
+  Tell **support** first. See [the plan](https://example.com).
+  - [x] Test on a phone
+  - [ ] Turn on HTTPS</code></pre>
+        <p>
+          Titles, descriptions and subtasks accept <code>**bold**</code>, <code>`code`</code> and
+          <code>[link](https://…)</code>.
+        </p>
+
+        <h2>Done columns</h2>
+        <p>
+          Columns whose name starts with Done, Complete or Finished mark a card with
+          <code>[x]</code> when it enters and unmark it when it leaves.
+        </p>
+
+        <h2>Aging</h2>
+        <p>
+          A card that stays in the same column gradually looks like old paper. The default is 7, 14
+          and 30 days. Done cards don't age.
+        </p>
+        <div class="stages">
+          <div><span class="old o1 sw"></span>Yellowed</div>
+          <div><span class="old o2 sw"></span>Stained</div>
+          <div><span class="old o3 sw"></span>Worn</div>
+        </div>
+        <p>
+          Change the days with the Aging button, or write
+          <code>&lt;!-- aging: 7, 14, 30 --&gt;</code> before the first column. Use
+          <code>off</code> instead of the numbers to turn it off.
+        </p>
+
+        <h2>Using the board</h2>
+        <ul>
+          <li>
+            <strong>Move:</strong> drag the card, or press Alt + arrows with it focused. On a phone,
+            open the card and change its column.
+          </li>
+          <li><strong>Edit or delete:</strong> click the card, or press Enter with it focused.</li>
+          <li>
+            <strong>Create:</strong> type in “New card”, at the foot of the column. Tags, priority
+            and due date work there too.
+          </li>
+          <li><strong>Undo:</strong> use the button or Ctrl+Z (Cmd+Z on a Mac).</li>
+        </ul>
+
+        <h2>Saving</h2>
+        <p>
+          In Chrome and Edge, open the file with “Open .md” and allow saving. From then on, every
+          change saves automatically.
+        </p>
+        <ul>
+          <li>
+            <strong>It says “Not saved”:</strong> click “Reconnect” or open the file again with
+            “Open .md”.
+          </li>
+          <li>
+            <strong>In other browsers:</strong> the board opens a copy. Use “Download .md” and
+            replace the original file.
+          </li>
+          <li>
+            <strong>The file changed in another program:</strong> the board reloads it. If there are
+            also unsaved changes on screen, it asks which version to keep.
+          </li>
+        </ul>
+      </article>
+
+      <article id="p-about" hidden>
+        <h1 tabindex="-1">About</h1>
+        <p>A personal Kanban board kept in a single Markdown file.</p>
+
+        <h2>How it works</h2>
+        <p>
+          The board and the text are two views of the same thing. Moving a card rewrites the file;
+          editing the file redraws the board. Use this page, a text editor, or both.
+        </p>
+
+        <h2>Principles</h2>
+        <ul>
+          <li>
+            <strong>Markdown is the truth.</strong> Cards, columns and settings live in the file,
+            readable without the board.
+          </li>
+          <li>
+            <strong>What's yours stays as it is.</strong> Changing a card changes only its own
+            lines. Comments, loose text and blank lines are kept.
+          </li>
+          <li>
+            <strong>No fuss.</strong> There is no installation, account or server: just open the
+            page in a browser.
+          </li>
+        </ul>
+
+        <h2>Your data</h2>
+        <p>
+          Board content isn't sent anywhere. It stays in your file, with a draft kept in this
+          browser. The only thing the page loads from the internet is the Overpass font, from Google
+          Fonts; offline, it uses a system font.
+        </p>
+
+        <h2>Getting started</h2>
+        <p>See <a href="#help">Help</a> for the file syntax and an example to copy.</p>
+      </article>
+    </div>
 
     <style>
       dialog {
@@ -1273,6 +1590,7 @@
             (e.ctrlKey || e.metaKey) &&
             !e.shiftKey &&
             e.key.toLowerCase() === 'z' &&
+            !$('main').hidden &&
             !e.target.closest?.('input,textarea,dialog')
           ) {
             e.preventDefault();
@@ -1498,7 +1816,7 @@
           const f = e.dataTransfer.files[0];
           if (!f) return;
           e.preventDefault();
-          if (busy()) return;
+          if (busy() || $('main').hidden) return;
           const item = [...e.dataTransfer.items].find((i) => i.kind === 'file');
           const h = direct && (await item?.getAsFileSystemHandle?.().catch(() => null));
           if (h?.kind === 'file') connect(h);
@@ -1546,6 +1864,29 @@
         };
         $('tog').onclick = () => panel($('src').hidden);
         panel(false);
+
+        // ---------- Help and About pages: the address (#help, #about) says which one shows
+        const PAGES = { '#help': 'Help', '#about': 'About' };
+        function route() {
+          const at = PAGES[location.hash] ? location.hash : '',
+            back = !at && $('main').hidden;
+          $('top').hidden = $('main').hidden = !!at;
+          $('page').hidden = !at;
+          for (const p in PAGES) {
+            $('p-' + p.slice(1)).hidden = p !== at;
+            const a = $('page').querySelector(`nav [href="${p}"]`);
+            if (p === at) a.setAttribute('aria-current', 'page');
+            else a.removeAttribute('aria-current');
+          }
+          document.title = (at ? PAGES[at] + ' · ' : '') + 'Kanban in Markdown';
+          if (at)
+            $('p-' + at.slice(1))
+              .querySelector('h1')
+              .focus();
+          else if (back) $('help').focus();
+        }
+        addEventListener('hashchange', route);
+        route();
 
         const start = async (d) => {
           let s = d?.text !== undefined ? d : null;
