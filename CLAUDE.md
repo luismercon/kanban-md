@@ -6,7 +6,7 @@ Code, comments, file format, sample data, documentation and commit messages are 
 
 ## Project
 
-- `kanban.html`: the whole app. Plain HTML, CSS and JavaScript, with no runtime dependencies, build or server. The only external load is the Overpass font (Google Fonts), with a system fallback.
+- `kanban.html`: the whole app. Plain HTML, CSS and JavaScript, with no runtime dependencies, build or server. The only external load is the Inter and JetBrains Mono fonts (Google Fonts), with system fallbacks.
 - `lang/`: one `.js` file per interface language besides English. They are scripts, not JSON, because browsers don't let a page opened from disk read a `.json`.
 - `index.html` and `.nojekyll`: only for the online version, https://luismercon.github.io/kanban-md/, which GitHub Pages publishes from `main` on every push. `index.html` just opens `kanban.html`.
 - `data/template.md`: versioned sample board.
@@ -63,10 +63,13 @@ There are no automated tests. When changing the parser, dates or file saving, go
 ## Features
 
 ### Board
-- Move cards: drag with the mouse, Alt + arrows with the card focused, or the "Column" field in the card modal. Dragging does not work on touch; on phones, use the modal.
+- Move cards: drag with the mouse, Alt + arrows with the card focused, or the "Column" field in the card modal ("All fields"). Dragging does not work on touch; on phones, use the modal.
 - Create a card in the field at the foot of the column (accepts `#`, `!` and `due:` in the text; the card goes to the top of the column) and a column in the field on the right. Renaming or deleting columns is done only in the Markdown.
 - Reorder columns: drag by the title with the mouse, or Alt + left/right arrows with the title focused. On touch, edit the Markdown.
-- Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card. Esc and "Cancel" ask before discarding changes, inside the same modal.
+- Click a card, or press Enter on it, to write its Markdown in place. Clicking outside, leaving with the keyboard, "Save" and Ctrl/Cmd+Enter save. Esc and "Cancel" ask before discarding changes, inside the card. The bin deletes it.
+- "All fields", in the open card, opens the modal with column, priority, tags and dates. It also asks before discarding changes.
+- Whatever is typed in a card stays in that card: unindented lines are indented, and an unclosed code block is closed. A text left blank is not saved.
+- Check subtasks directly on the card.
 - A date that doesn't exist (`due:2026-02-31`) can't be shown by the date field: the modal warns about it and keeps the text until the user picks another date.
 - The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Aging", "Theme" and "Language".
 - "Theme" is System (default), Light or Dark. "Language" is English or Portuguese; without a choice, the board follows the browser and falls back to English. Both are preferences of the browser, not of the board: they live in `localStorage` (key `kanban-md-prefs`), never in the file.
@@ -80,8 +83,8 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - Moving a card into one checks `[x]`; moving it out unchecks it.
 
 ### Aging
-- A card sitting in the same column takes on an old paper look in three stages: yellowed, stained and worn (folded corner and cup ring). The default is 7, 14 and 30 days.
-- The card also shows "N days in column", so the information doesn't depend on color alone.
+- A card sitting in the same column gets a soft tint in three stages: yellow, orange and red. The default is 7, 14 and 30 days.
+- The card also shows "N days", so the information doesn't depend on color alone.
 - Creating a card or changing its column writes `since:` with today's date. Reordering or editing within the column does not reset the count. The "In column since" field lets the date be corrected.
 - A card without `since:` gets today's date the first time the board sees it: on page load, on opening or reloading a file, or on leaving the Markdown editor. With a connected file, that date is saved to it.
 - Cards marked `[x]` or in a done column don't age and don't get an automatic date in that fill.
@@ -93,8 +96,8 @@ There are no automated tests. When changing the parser, dates or file saving, go
 ### File and persistence
 - **Chrome and Edge:** "Open .md", or dropping a file on the page, connects the board to that file through the File System Access API. Every change is then saved to it.
 - The browser never lets the page read `data/markdown.md` on its own: the user picks it once. On later visits the board reopens it, or shows "Reconnect" when the browser asks for permission again.
-- **Other browsers (Brave, Firefox, Safari):** they don't offer the File System Access API to the page. Brave is Chromium-based but has it off by default, so check for `showOpenFilePicker`, never the browser's name. The first screen and the line below the title say so and point to Chrome or Edge. The board opens a copy; the user must download the result and replace the file.
-- The file name and its state are always visible below the board title: "Saved", "Saving…", "Not saved" or "No access to file". While connected, a pending change shows "Saving…"; "Not saved" means the save failed or there is no connected file, and it always comes with a button: "Try again" (the save failed), "Reconnect" (no permission), "Save to file" (creates a file for a board made in the page) or, without direct file access, "Download .md".
+- **Other browsers (Brave, Firefox, Safari):** they don't offer the File System Access API to the page. Brave is Chromium-based but has it off by default, so check for `showOpenFilePicker`, never the browser's name. The first screen and the line beside the title say so and point to Chrome or Edge. The board opens a copy; the user must download the result and replace the file.
+- The file name and its state are always visible beside the board title: "Saved", "Saving…", "Not saved" or "No access to file". While connected, a pending change shows "Saving…"; "Not saved" means the save failed or there is no connected file, and it always comes with a button: "Try again" (the save failed), "Reconnect" (no permission), "Save to file" (creates a file for a board made in the page) or, without direct file access, "Download .md".
 - When the file changes outside the board, it is reloaded if nothing is pending here. If both sides changed, a modal asks which version to keep. Never overwrite an outside change without asking.
 - Only UTF-8 files are opened, so that saving can't corrupt others.
 - A draft lives in `localStorage` (key `kanban-md-v2`, `{text, name, eol, dirty, seen}`). `dirty` means there are changes not yet in the file; `seen` is the file's date at the last read or write. Older drafts without these two fields count as unsaved.
@@ -106,14 +109,15 @@ There are no automated tests. When changing the parser, dates or file saving, go
 Everything is in the `<script>` at the end of `kanban.html`, except the few lines in the `<head>` that apply the theme.
 
 - `parse(text)` returns `{pre, cols: [{head, items}]}`. Every line of the file is kept in some block: `pre`, `head`, a card (`card: true`) or loose text. `flat(model)` joins it all back without loss. **Preserve that property.**
-- `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `paint`, the card modal, the "File format" help and the "Help" page.
+- `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `tint`, the card modal, the "File format" help and the "Help" page.
 - `draw` replaces the board's elements, so it puts keyboard focus back where it was (`holdFocus`). After saving or deleting a card, `focusAt(column, position)` picks the card or its nearest neighbor; `at` is the position `commit` last wrote.
 - `put` and `move` change the model; `commit(card)` turns it into text and calls `set`.
 - `moveCol(col, before)` reorders columns by moving whole blocks of lines. It keeps the blank lines at the end of the file in place and refuses a move that would leave an unclosed code block swallowing other columns. During a drag, `drag` is a card or a column (a column has `head`).
 - `set(text)` is the single point of change: it records undo, rebuilds the model, stores the draft, redraws with `draw` (board) and `paint` (editor), and schedules the save.
 - `stamp` writes `since:`, `fill` fills in cards without a date, and `ages` and `setAges` read and write the aging pace.
 - `connect(handle)` links a file and `load(file)` only opens one. `adopt` puts file content on the board. `syncNow` compares with the disk and saves through `write`.
-- File operations go through `enqueue`, one at a time; use `sync`, not `syncNow`, outside the queue. The board is not reloaded during a drag or with a modal open (`busy`), because `cur` and `drag` point into the current model.
+- File operations go through `enqueue`, one at a time; use `sync`, not `syncNow`, outside the queue. The board is not reloaded during a drag, while a card is being written or with a modal open (`busy`), because `cur`, `drag` and `writing` point into the current model.
+- `openCard` turns a card into its editor and `writing` holds it. `absorb` puts the text back into the card; `commit` calls it first, so another change made meanwhile (a subtask, a drag) saves both. Code that changes the text without `commit` must call `absorb` before reading the model.
 - `route` shows the board, "Help" or "About" according to `location.hash`. While a page is open, board shortcuts and file drops are ignored (`$('main').hidden`).
 - Do not use the `.card`, `.col` or `.list` classes in those pages: the board code selects them across the whole document.
 - The editor is a transparent `<textarea>` over a colored layer (`#hl`). Both need the same font, spacing and wrapping.
@@ -127,7 +131,7 @@ Conventions:
 - To add a language: copy `lang/pt-BR.js`, translate it, and add its `<script>` line at the end of `kanban.html`. The "Language" option is built from the loaded files. Without any, the board is in English and the option is hidden.
 - File keywords are never translated, so a board opens the same in every language.
 - A small script in the `<head>` applies the chosen theme before the first paint, through `data-theme` on `<html>`. Without a choice there is no attribute and the system decides.
-- Colors are variables in `:root` with `light-dark()`. Every visual change must work in the light and dark themes.
+- Colors are variables in `:root` with `light-dark()`; the aging stages (`.o1` to `.o3`) only override some of them. `--h` is the height of controls, larger on touch. Every visual change must work in the light and dark themes.
 - `window.claude` exists only in the version hosted as an artifact in Claude (download and state between versions). Elsewhere the code uses browser APIs. If the project is local only, those parts can go.
 
 ## Recorded decisions
@@ -137,6 +141,8 @@ Conventions:
 - **Settings in the file, not the browser.** The aging pace travels with the board.
 - **Data outside the HTML.** The full sample is in `data/template.md`; the page starts empty. The only board text in the HTML is the short example behind "See an example".
 - **Save straight to the file, without a local server.** A server would need a terminal, against principle 3.
+
+- **Clean look instead of aging paper.** The author compared several directions and preferred the familiar one, in the spirit of Linear and Todoist, with a label and a soft tint on old cards. Do not bring the paper texture back without being asked.
 
 ## Open ideas
 
@@ -150,6 +156,7 @@ Suggested but not yet approved. Ask before implementing.
 - Opening a card and saving without changes leaves the text identical, including with loose text, blank lines and code blocks.
 - Moving to an empty column, to the last column, and in a file with no final newline.
 - A card with an impossible date: saving without changes, picking another date, and clearing it.
+- Writing a card in place: saving by clicking outside, on another card, on a subtask and with the keyboard; Enter inside subtasks; Esc with and without changes.
 - Esc and "Cancel" in the card modal, with and without changes, and Esc again on the question.
 - Keyboard focus after checking a subtask, saving, moving, deleting and undoing, also with a filter on.
 - First screen: create a board, save it to a new file, open the example and undo it.
@@ -158,7 +165,7 @@ Suggested but not yet approved. Ask before implementing.
 - `aging` in a file without a title and in a file with `---` frontmatter.
 - A CRLF file stays CRLF when saved and when downloaded.
 - Reloading the page keeps the draft and reconnects the file.
-- File changed outside: with nothing pending, with pending changes (all three modal answers), and with a card modal open.
+- File changed outside: with nothing pending, with pending changes (all three modal answers), and with a card open, in place and in the modal.
 - Permission denied, file deleted, non-UTF-8 file, and a browser without `showOpenFilePicker`.
 - Both languages, switching between them with a file connected, and `kanban.html` alone, without `lang/`.
 - Light and dark themes, at 380 and 1280 px wide.

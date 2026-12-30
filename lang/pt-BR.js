@@ -51,13 +51,17 @@ window.LANGS['pt-BR'] = {
     'Discard the changes to this card?': 'Descartar as mudanças neste card?',
     Discard: 'Descartar',
     'Keep editing': 'Continuar editando',
+    'Card Markdown': 'Markdown do card',
+    'All fields': 'Todos os campos',
+    'A card needs some text, so it stays as it was. To remove it, use Delete.':
+      'Um card precisa de texto, então ele ficou como estava. Para remover, use Excluir.',
     'Card aging': 'Envelhecimento dos cards',
     'How many days in the same column until a card reaches each stage. The setting is stored in the Markdown file.':
       'Quantos dias parado na mesma coluna até o card chegar a cada estágio. A configuração fica gravada no arquivo Markdown.',
     'Age cards that stay put': 'Envelhecer cards parados',
-    Yellowed: 'Amarelado',
-    Stained: 'Manchado',
-    Worn: 'Gasto',
+    Yellow: 'Amarelo',
+    Orange: 'Laranja',
+    Red: 'Vermelho',
     'Use 7, 14 and 30': 'Usar 7, 14 e 30',
     'Which version do you want to keep?': 'Qual versão manter?',
     'Use the file': 'Usar o arquivo',
@@ -69,13 +73,15 @@ window.LANGS['pt-BR'] = {
     'Low priority': 'Prioridade baixa',
     'Due {0}': 'Até {0}',
     'Overdue: {0}': 'Atrasado: {0}',
+    '{0} day': '{0} dia',
+    '{0} days': '{0} dias',
     '{0} day in column': 'Há {0} dia na coluna',
     '{0} days in column': 'Há {0} dias na coluna',
     Untitled: 'Sem título',
     'Untitled board': 'Quadro sem título',
     'Your Kanban board in a text file': 'Seu quadro Kanban em um arquivo de texto',
-    'Move a card and the file changes. Edit the file and the board changes. Cards that stay put age like paper, so you notice what was left behind.':
-      'Mova um card e o arquivo muda. Edite o arquivo e o quadro muda. Cards parados envelhecem como papel, para você notar o que ficou para trás.',
+    'Move a card and the file changes. Edit the file and the board changes. Cards that stay put change color, so you notice what was left behind.':
+      'Mova um card e o arquivo muda. Edite o arquivo e o quadro muda. Cards parados mudam de cor, para você notar o que ficou para trás.',
     'Renew my passport': 'Renovar o passaporte',
     home: 'casa',
     'Create board': 'Criar quadro',
@@ -292,13 +298,13 @@ window.LANGS['pt-BR'] = {
 
 <h2>Envelhecimento</h2>
 <p>
-  Um card parado na mesma coluna vai ganhando cara de papel velho. O padrão é 7, 14 e 30
-  dias. Cards concluídos não envelhecem.
+  Um card parado na mesma coluna mostra há quantos dias está ali e fica amarelo, laranja e
+  depois vermelho. O padrão é 7, 14 e 30 dias. Cards concluídos não envelhecem.
 </p>
 <div class="stages">
-  <div><span class="old o1 sw"></span>Amarelado</div>
-  <div><span class="old o2 sw"></span>Manchado</div>
-  <div><span class="old o3 sw"></span>Gasto</div>
+  <div><span class="o1 sw"></span>Amarelo</div>
+  <div><span class="o2 sw"></span>Laranja</div>
+  <div><span class="o3 sw"></span>Vermelho</div>
 </div>
 <p>
   Mude os dias em “Mais”, “Envelhecimento”, ou escreva
@@ -310,10 +316,12 @@ window.LANGS['pt-BR'] = {
 <ul>
   <li>
     <strong>Mover:</strong> arraste o card ou use Alt + setas com ele em foco. No celular,
-    abra o card e troque a coluna.
+    abra o card, toque em “Todos os campos” e troque a coluna.
   </li>
   <li>
-    <strong>Editar ou excluir:</strong> clique no card ou aperte Enter com ele em foco.
+    <strong>Editar ou excluir:</strong> clique no card, ou aperte Enter com ele em foco, e
+    escreva o Markdown ali mesmo. Clicar fora salva; Ctrl+Enter também. “Todos os campos”
+    abre um formulário com datas, prioridade e coluna.
   </li>
   <li>
     <strong>Criar:</strong> escreva no campo “Novo card”, no pé da coluna. O card entra no
@@ -334,7 +342,7 @@ window.LANGS['pt-BR'] = {
 <p>
   <strong>Use o Chrome ou o Edge no computador.</strong> Neles, abra o arquivo com “Abrir
   .md” e permita a gravação. Daí em diante, cada mudança é salva sozinha. O nome do
-  arquivo e o estado ficam abaixo do título.
+  arquivo e o estado ficam ao lado do título.
 </p>
 <ul>
   <li>
@@ -387,8 +395,8 @@ window.LANGS['pt-BR'] = {
 <h2>Seus dados</h2>
 <p>
   O conteúdo do quadro não é enviado para lugar nenhum. Ele fica no seu arquivo, com um
-  rascunho guardado neste navegador. A página só busca na internet a fonte Overpass, do
-  Google Fonts; sem conexão, usa uma fonte do sistema.
+  rascunho guardado neste navegador. A página só busca na internet as fontes Inter e
+  JetBrains Mono, do Google Fonts; sem conexão, usa fontes do sistema.
 </p>
 
 <h2>Para começar</h2>
