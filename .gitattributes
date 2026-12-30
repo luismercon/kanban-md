@@ -1,3 +1,5 @@
 * text=auto eol=lf
 # Board data: git leaves the line endings alone
 data/*.md -text
+# Windows cmd needs CRLF line endings; store the file as is
+*.cmd -text

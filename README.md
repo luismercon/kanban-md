@@ -9,7 +9,7 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 
 ## Getting started
 
-1. Download this project and open `kanban.html` in Chrome or Edge.
+1. Download this project and open `kanban.html` in Chrome or Edge, or use the [desktop shortcut](#desktop-shortcut-windows).
 2. Click **Create board**, or **Open .md** if you already have a file. **See an example** shows a ready-made board to try out.
 3. For a new board, click **Save to file**, below the title. From then on, every change saves automatically.
 
@@ -34,6 +34,23 @@ For the board to **save automatically** to your file, open it in Google Chrome o
 | Brave, Firefox, Safari and others | No       | Use **More > Download .md** and replace the original file with the downloaded one |
 
 Autosave depends on the File System Access API. Firefox and Safari don't offer it for files on your computer. Brave is based on the same engine as Chrome, but has the feature turned off by default.
+
+### Desktop shortcut (Windows)
+
+A shortcut opens the board in the right browser, in its own window, even if your default browser is a different one.
+
+1. Keep `create-shortcut.cmd` and `kanban.ico` (the icon) in the same folder as `kanban.html`.
+2. Double-click `create-shortcut.cmd`.
+
+It creates a "Kanban" shortcut on your desktop, using Chrome if it's installed and Edge otherwise. If you move the folder later, run it again to update the shortcut.
+
+Windows may show a security warning because the script came from the internet. It only creates that shortcut, and you can open it in Notepad to read it first.
+
+To create the shortcut by hand, right-click the desktop, choose **New > Shortcut** and paste this, with your own path:
+
+```text
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --app="file:///C:/path/to/kanban.html"
+```
 
 ## File format
 

@@ -7,6 +7,11 @@
       name="claude:search"
       content="Kanban board whose data lives in a Markdown file. Open a .md, drag cards between columns, edit and filter, and the file text updates both ways. Cards left in the same column yellow like old paper, at a configurable pace. Also: task board, plain-text kanban, todo.md."
     />
+    <!-- Same drawing as kanban.ico; shown on the tab and on the app window -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='p' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f6e4b6'/%3E%3Cstop offset='1' stop-color='%23dfbd7c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 3h30l14 14v39a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z' fill='url(%23p)'/%3E%3Cpath d='M42 3l14 14H45a3 3 0 0 1-3-3z' fill='%23a8713a'/%3E%3Cpath d='M13 27V12h4.500l4 5.500 4-5.500H30v15h-4.500v-8l-4 5.200-4-5.200v8z' fill='%2313242e'/%3E%3Cpath d='M34 13.500h4v7h3.500L36 27l-5.500-6.500H34z' fill='%23c2106f'/%3E%3Cg%3E%3Crect x='13' y='33' width='11' height='21' rx='2' fill='%2313242e'/%3E%3Crect x='26.500' y='33' width='11' height='14' rx='2' fill='%2313242e'/%3E%3Crect x='40' y='33' width='11' height='8' rx='2' fill='%23c2106f'/%3E%3C/g%3E%3C/svg%3E"
+    />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link
       rel="stylesheet"
@@ -585,6 +590,7 @@
         padding: 4px 16px 24px;
         border: 0;
         font: inherit;
+        font-variant-ligatures: none; /* after `font`, which resets it; otherwise --> turns into an arrow */
         letter-spacing: 0;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
@@ -967,6 +973,11 @@
             <strong>In Brave, Firefox and Safari:</strong> the browser doesn't let the page write to
             the file, so the board opens a copy. Use “Download .md”, in “More”, and replace the
             original file.
+          </li>
+          <li>
+            <strong>Windows shortcut:</strong> if your default browser is another one, double-click
+            <code>create-shortcut.cmd</code> in the board's folder. It puts a shortcut on the
+            desktop that opens the board in Chrome or Edge.
           </li>
           <li>
             <strong>The file changed in another program:</strong> the board reloads it. If there are
