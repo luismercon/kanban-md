@@ -28,3 +28,7 @@ Sample data. Copy this file to `data/markdown.md` and edit the copy.
 
 - [x] Choose the color palette #design
 - [x] Define the site map #content
+
+## Cancelled (exit)
+
+- [ ] Printed brochure #design since:2026-12-15 from:"To do"

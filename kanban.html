@@ -491,6 +491,13 @@
       }
       #board {
         display: flex;
+        flex-direction: column;
+        overflow: auto;
+      }
+      .flow {
+        flex: 1;
+        min-height: 180px;
+        display: flex;
         gap: 14px;
         overflow: auto;
         padding: 16px 20px 20px;
@@ -552,6 +559,67 @@
       }
       .list.end {
         box-shadow: inset 0 -2px var(--accent);
+      }
+      /* Exits: a lane below the stages, always in reach. Folded until opened */
+      .exits {
+        flex: none;
+        max-height: 40%;
+        overflow-y: auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 20px 12px;
+        border-top: 1px solid var(--line);
+      }
+      .col.exit {
+        flex: 0 1 auto;
+        max-width: 100%;
+        max-height: none;
+      }
+      .col.exit.open {
+        flex-basis: 100%;
+      }
+      .exit h2 {
+        padding: 0;
+        font-size: 15px;
+      }
+      .exit h2 b {
+        flex: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 8px;
+        min-height: var(--h);
+        padding: 4px 14px 4px 11px;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      .exit h2 svg {
+        width: 12px;
+        flex: none;
+        color: var(--soft);
+      }
+      .exit.open h2 svg {
+        transform: rotate(90deg);
+      }
+      .exit h2 small {
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0;
+        color: var(--soft);
+      }
+      .exit .list {
+        grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+        overflow: visible;
+        padding-bottom: 10px;
+      }
+      .exit .card.ins {
+        box-shadow: -6px 0 0 -4px var(--accent);
+      }
+      .exit.into {
+        box-shadow: inset 0 0 0 2px var(--accent);
       }
       .card {
         background: var(--land);
@@ -767,7 +835,7 @@
         flex: 0 0 190px;
         padding-top: 4px;
       }
-      #board > p {
+      .flow > p {
         max-width: 46ch;
       }
       .hello {
@@ -949,8 +1017,11 @@
         header {
           padding: 12px 16px;
         }
-        #board {
+        .flow {
           padding: 12px 16px 16px;
+        }
+        .exits {
+          padding: 8px 16px 10px;
         }
         #src {
           border-left: 0;
@@ -976,6 +1047,11 @@
           <ul id="format">
             <li><code># Title</code> names the board</li>
             <li><code>## Column (limit: 3)</code> creates a column; the limit is optional</li>
+            <li>
+              <code>## Column (exit)</code> puts it in the lane below the board, for cards that
+              leave the main line; <code>from:"To do"</code>, written by the board, is the stage
+              they left
+            </li>
             <li><code>- [ ] Card #tag !high due:2027-01-15</code></li>
             <li>
               <code>since:2026-12-30</code> is when the card entered the column, written by the
@@ -1162,6 +1238,10 @@
                 is blocked.
               </td>
             </tr>
+            <tr>
+              <td><code>## Column (exit)</code></td>
+              <td>Create an exit, in the lane below the board. See “Exits”.</td>
+            </tr>
           </tbody>
         </table>
         <p>
@@ -1208,6 +1288,10 @@
                 Record when the card entered the column. The board writes this date by itself.
               </td>
             </tr>
+            <tr>
+              <td><code>from:"In progress"</code></td>
+              <td>Record the stage a card in an exit came from. The board writes this too.</td>
+            </tr>
           </tbody>
         </table>
 
@@ -1227,6 +1311,18 @@
           Columns whose name starts with Done, Complete or Finished mark a card with
           <code>[x]</code> when it enters and unmark it when it leaves. The Portuguese names
           Concluído, Feito and Pronto work too.
+        </p>
+
+        <h2>Exits</h2>
+        <p>
+          Not all work goes straight from the first column to the last. For cards that can leave at
+          any stage, such as blocked or cancelled ones, write <code>(exit)</code> after a column
+          name, in the Markdown or in “New column”: <code>Blocked (exit)</code>.
+        </p>
+        <p>
+          Exits sit in a lane below the board. Drop a card there from any stage, and drag it back to
+          any stage when it rejoins. Click an exit to show its cards. Each card keeps the stage it
+          left, and the exit counts them. Cards in an exit don't age.
         </p>
 
         <h2>Aging</h2>
@@ -1249,7 +1345,8 @@
         <ul>
           <li>
             <strong>Move:</strong> drag the card, or press Alt + arrows with it focused. On a phone,
-            open the card, tap “All fields” and change its column.
+            or to reach an exit with the keyboard, open the card, choose “All fields” and change its
+            column.
           </li>
           <li>
             <strong>Edit or delete:</strong> click the card, or press Enter with it focused, and
@@ -1442,6 +1539,7 @@
           <label>Due date<input id="fd" type="date" aria-describedby="fdw" /></label>
           <label>In column since<input id="fs" type="date" aria-describedby="fsw" /></label>
         </div>
+        <label id="fml">Left from<input id="fm" /></label>
         <p class="warn" id="fdw" hidden></p>
         <p class="warn" id="fsw" hidden></p>
         <label>Description and subtasks (Markdown)<textarea id="fb"></textarea></label>
@@ -1640,6 +1738,8 @@
         const CARD = /^([-*+]) +(?:\[([ xX])\](?: +|$))?(.*)$/,
           SUB = /^(\s+[-*+] +\[)([ xX])(\] +)(.*)$/;
         const SINCE = /\ssince:(\d{4}-\d\d-\d\d)(?=\s|$)/i;
+        // Always in quotes: column names have spaces, and a title may say from:Ana
+        const FROM = /\sfrom:"([^"]+)"(?=\s|$)/i;
         const DONE = new RegExp(
           `^(${['done', 'complete', 'finished', ...Object.values(LANGS).flatMap((l) => l.done)].join('|')})`,
           'i',
@@ -1711,8 +1811,10 @@
               prio: '',
               due: '',
               since: '',
+              from: '', // the stage it left, for a card in an exit
             };
           r.title = (' ' + rest)
+            .replace(FROM, (_, v) => ((r.from = v), '')) // first, as the name may contain a #
             .replace(/\s#([\p{L}\d_/-]+)(?=\s|$)/gu, (_, v) => (r.tags.push(v), ''))
             .replace(/\s!(high|medium|low)(?=\s|$)/i, (_, v) => ((r.prio = v.toLowerCase()), ''))
             .replace(/\sdue:(\d{4}-\d\d-\d\d)(?=\s|$)/i, (_, v) => ((r.due = v), ''))
@@ -1720,6 +1822,8 @@
             .trim();
           return r;
         }
+        const fromName = (stage) => stage.replace(/"/g, "'"),
+          fromOf = (stage) => `from:"${fromName(stage)}"`;
         const head = (r) =>
           [
             r.bul + (r.box ? ` [${r.done ? 'x' : ' '}]` : ''),
@@ -1728,14 +1832,25 @@
             r.prio && '!' + r.prio,
             r.due && 'due:' + r.due,
             r.since && 'since:' + r.since,
+            r.from && fromOf(r.from),
           ]
             .filter(Boolean)
             .join(' ');
         const colInfo = (c) => {
-          const s = c.head.replace(/^##\s+/, '').trim(),
-            k = /\s*\((?:limit|wip):\s*(\d+)\)\s*$/i.exec(s);
-          return { name: k ? s.slice(0, k.index) : s, max: k ? +k[1] : 0 };
+          const r = { name: c.head.replace(/^##\s+/, '').trim(), max: 0, exit: false };
+          for (let k; (k = /\s*\((?:(?:limit|wip):\s*(\d+)|exit)\)\s*$/i.exec(r.name));) {
+            if (k[1]) r.max = +k[1];
+            else r.exit = true;
+            r.name = r.name.slice(0, k.index);
+          }
+          return r;
         };
+        // Cards here don't age: the column is a done one or an exit
+        const rests = (c) => colInfo(c).exit || DONE.test(colInfo(c).name);
+        // The columns shown together with this one: the stages, or the exits
+        const lane = (c) => model.cols.filter((x) => colInfo(x).exit === colInfo(c).exit);
+        // Where a card enters when no position was chosen: the top of an exit, the end of a stage
+        const first = (c) => (colInfo(c).exit ? cards(c)[0] : undefined);
         const body = (card) => {
           const b = card.lines.slice(1),
             n = Math.min(...b.filter((l) => l.trim()).map((l) => /^\s*/.exec(l)[0].length));
@@ -1799,8 +1914,15 @@
           put(card, to, before);
           if (from !== to) {
             if (!keep) card.lines[0] = stamp(card.lines[0]);
-            const a = DONE.test(colInfo(from).name),
-              b = DONE.test(colInfo(to).name);
+            const was = colInfo(from),
+              now = colInfo(to);
+            // In an exit, the card keeps the stage it left; back in any stage, it no longer needs it
+            if (was.exit !== now.exit) {
+              const l = card.lines[0].replace(FROM, '').trimEnd();
+              card.lines[0] = now.exit && was.name ? l + ' ' + fromOf(was.name) : l;
+            }
+            const a = DONE.test(was.name),
+              b = DONE.test(now.name);
             if (a !== b) setDone(card, b);
           }
           commit(card);
@@ -1836,12 +1958,21 @@
           set(all, { from, to: from + lines.get(col).length });
         }
 
+        // Reorders a column in its lane, before one of its neighbors or after the last one.
+        // Columns of the other lane may be in between in the file.
+        function moveInLane(col, before) {
+          const all = lane(col),
+            rest = model.cols.filter((c) => c !== col);
+          if (all[all.indexOf(col) + 1] === before) return; // already there
+          moveCol(col, before || rest[rest.indexOf(all.at(-1)) + 1]);
+        }
+
         // A card without a date starts counting today.
         function fill(t) {
           const m = parse(t);
           let n = 0;
           for (const c of m.cols)
-            if (!DONE.test(colInfo(c).name))
+            if (!rests(c))
               for (const k of cards(c)) {
                 const i = info(k);
                 if (i.since || i.done || !i.title) continue;
@@ -1859,6 +1990,7 @@
           hist = [],
           typing = 0,
           picked = new Set(), // filter tags, in lowercase
+          unfolded = new Set(), // names of the exits showing their cards
           drag = null,
           at = [0, 0], // column and position of the last card written by commit
           cur = null;
@@ -1878,6 +2010,7 @@
           eol: '\n',
           hist: [],
           picked: new Set(),
+          unfolded: new Set(),
           q: '', // text filter
           handle: null,
           linked: false,
@@ -1892,7 +2025,7 @@
         const keepTab = () =>
           Object.assign(
             tab,
-            { text, name, eol, hist, picked, handle, linked, seen, dirty, stuck },
+            { text, name, eol, hist, picked, unfolded, handle, linked, seen, dirty, stuck },
             {
               q: $('q').value,
             },
@@ -1970,11 +2103,9 @@
         function cardHTML(k, ci, i, lim) {
           const r = info(k),
             n = days(r.since),
-            age =
-              DONE.test(colInfo(model.cols[ci]).name) || r.done
-                ? 0
-                : lim.filter((a) => n >= a).length,
-            late = r.due && r.due < today() && !r.done;
+            { exit } = colInfo(model.cols[ci]),
+            age = rests(model.cols[ci]) || r.done ? 0 : lim.filter((a) => n >= a).length,
+            late = r.due && r.due < today() && !r.done && !exit;
           let p = [],
             subs = '';
           k.lines.slice(1).forEach((l, n) => {
@@ -1993,6 +2124,8 @@
             age &&
               `<span class="age" title="${tr(n > 1 ? '{0} days in column' : '{0} day in column', n)}">` +
                 `${tr(n > 1 ? '{0} days' : '{0} day', n)}</span>`,
+            r.from &&
+              `<span>${exit && r.since ? tr('From {0}, {1}', esc(r.from), day(r.since)) : tr('From {0}', esc(r.from))}</span>`,
             ...r.tags.map((t) => `<b>#${esc(t)}</b>`),
           ]
             .filter(Boolean)
@@ -2080,13 +2213,14 @@
 
 - [x] Sign the lease #paperwork since:${ago(3)}
 `;
+        // By position in the file, which is not the order on screen when there are exits
+        const colAt = (ci) => $('board').querySelector(`.col[data-c="${ci}"]`),
+          focusCol = (ci, opt) => colAt(ci)?.querySelector('h2[tabindex], h2 b')?.focus(opt);
         // Focuses the card at a position; if it is filtered out or gone, its neighbor or the column
         function focusAt(ci, i, opt) {
-          const col = $('board').querySelector(`.col[data-c="${ci}"]`),
-            all = [...(col?.querySelectorAll('.card') || [])];
-          (all.find((e) => +e.dataset.i >= i) || all.at(-1) || col?.querySelector('h2'))?.focus(
-            opt,
-          );
+          const all = [...(colAt(ci)?.querySelectorAll('.card') || [])],
+            e = all.find((e) => +e.dataset.i >= i) || all.at(-1);
+          e ? e.focus(opt) : focusCol(ci, opt);
         }
         // Redrawing replaces the elements: remembers the focus and returns a function to restore it
         function holdFocus() {
@@ -2097,8 +2231,7 @@
             sub = e.dataset.sub,
             opt = { preventScroll: true };
           if (e.id) return () => $(e.id)?.focus(opt);
-          if (i === undefined)
-            return () => $('board').querySelectorAll('.col h2')[col.dataset.c]?.focus(opt);
+          if (i === undefined) return () => focusCol(col.dataset.c, opt);
           return () => {
             const box =
               sub &&
@@ -2114,48 +2247,87 @@
             'M2.5 4.5h11M6 4.500V2.500h4v2M4 4.500l.6 9h6.800l.6-9M6.700 7v4M9.300 7v4',
           );
         const CROSS = icon('', 'M4 4l8 8M12 4l-8 8');
+        const FOLD = icon('', 'M6 3l5 5-5 5');
+        // Which stages the cards of an exit came from, in the order of the board: "To do 2 · Review 1"
+        function origins(list) {
+          const n = new Map(
+            model.cols.filter((c) => !colInfo(c).exit).map((c) => [fromName(colInfo(c).name), 0]),
+          );
+          for (const k of list) {
+            const { from } = info(k);
+            if (from) n.set(from, (n.get(from) || 0) + 1);
+          }
+          return [...n]
+            .filter(([, count]) => count)
+            .map(([stage, count]) => `${stage} ${count}`)
+            .join(' · ');
+        }
+        const B = $('board');
         function draw() {
           const refocus = holdFocus();
           drawTags();
           const lim = ages();
-          const pos = [...document.querySelectorAll('.list')].map((e) => e.scrollTop),
-            q = query();
+          const q = query(),
+            pos = [...B.querySelectorAll('.list')].map((e) => [
+              e.parentElement.dataset.c,
+              e.scrollTop,
+            ]),
+            left = B.querySelector('.flow')?.scrollLeft,
+            down = B.querySelector('.exits')?.scrollTop;
           $('title').textContent = titleOf(model) || tr('Untitled board');
           $('undo').disabled = !hist.length;
-          $('board').innerHTML =
-            (model.cols.length
-              ? ''
-              : `<p>${tr('This file has no columns yet. Create one in the “New column” field or write {0} in the Markdown.', `<code>## ${tr('To do')}</code>`)}</p>`) +
-            model.cols
-              .map((c, ci) => {
-                const h = colInfo(c),
-                  all = cards(c),
-                  over = h.max && all.length > h.max;
-                const shown = all
-                  .map((k, i) => (shows(k, q) ? cardHTML(k, ci, i, lim) : ''))
-                  .join('');
-                const count = h.max ? tr('{0} of {1}', all.length, h.max) : all.length;
-                return (
-                  `<section class="col" data-c="${ci}">` +
-                  `<h2 draggable="true" tabindex="0" title="${tr('Drag or press Alt + arrows to reorder')}">${esc(h.name)}` +
-                  `<span class="${over ? 'over' : ''}"${over ? ` title="${tr('Over the limit')}"` : ''}>${count}</span></h2>` +
+          const stages = [],
+            exits = [];
+          model.cols.forEach((c, ci) => {
+            const h = colInfo(c),
+              all = cards(c),
+              over = h.max && all.length > h.max,
+              shown = all.map((k, i) => (shows(k, q) ? cardHTML(k, ci, i, lim) : '')).join(''),
+              count =
+                `<span class="${over ? 'over' : ''}"${over ? ` title="${tr('Over the limit')}"` : ''}>` +
+                `${h.max ? tr('{0} of {1}', all.length, h.max) : all.length}</span>`,
+              hint = tr('Drag or press Alt + arrows to reorder');
+            if (h.exit) {
+              // A filter opens the exits that have something to show
+              const on = unfolded.has(h.name) || !!(shown && (q || picked.size));
+              exits.push(
+                `<section class="col exit${on ? ' open' : ''}" data-c="${ci}">` +
+                  `<h2 draggable="true" title="${hint}"><b role="button" tabindex="0" aria-expanded="${on}">` +
+                  `${FOLD}${esc(h.name)} ${count} <small>${esc(origins(all))}</small></b></h2>` +
+                  (on ? `<div class="list">${shown}</div>` : '') +
+                  '</section>',
+              );
+            } else
+              stages.push(
+                `<section class="col" data-c="${ci}">` +
+                  `<h2 draggable="true" tabindex="0" title="${hint}">${esc(h.name)}${count}</h2>` +
                   `<div class="list">${shown}</div>` +
                   `<form data-add="${ci}">${PLUS}<input id="add-${ci}" placeholder="${tr('New card')}" ` +
                   `aria-label="${tr('New card in {0}', esc(h.name))}" autocomplete="off"></form>` +
-                  '</section>'
-                );
-              })
-              .join('') +
-            `<form id="newcol">${PLUS}<input id="colname" placeholder="${tr('New column')}" ` +
-            `aria-label="${tr('New column')}" autocomplete="off"></form>`;
-          if (!text.trim()) $('board').innerHTML = hello();
-          document.querySelectorAll('.list').forEach((e, i) => (e.scrollTop = pos[i] || 0));
+                  '</section>',
+              );
+          });
+          const none = `<p>${tr('This file has no columns yet. Create one in the “New column” field or write {0} in the Markdown.', `<code>## ${tr('To do')}</code>`)}</p>`,
+            add =
+              `<form id="newcol">${PLUS}<input id="colname" placeholder="${tr('New column')}" ` +
+              `aria-label="${tr('New column')}" autocomplete="off"></form>`;
+          B.innerHTML =
+            `<div class="flow">${text.trim() ? (model.cols.length ? '' : none) + stages.join('') + add : hello()}</div>` +
+            (exits.length
+              ? `<div class="exits" role="group" aria-label="${tr('Exits')}">${exits.join('')}</div>`
+              : '');
+          for (const [ci, y] of pos) {
+            const l = colAt(ci)?.querySelector('.list');
+            if (l) l.scrollTop = y;
+          }
+          B.querySelector('.flow').scrollLeft = left || 0;
+          if (exits.length) B.querySelector('.exits').scrollTop = down || 0;
           refocus();
         }
         // Colors the tags, priority and dates of a line
         const tint = (l) =>
           esc(l).replace(
-            /(^|\s)((?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
+            /(^|\s)(from:&#34;.+?&#34;(?=\s|$)|(?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
             '$1<span class="m">$2</span>',
           );
         function paint(from = -1, to = -1) {
@@ -2178,24 +2350,37 @@
         const get = (e) => cards(model.cols[e.dataset.c])[e.dataset.i];
 
         // ---------- Dragging
-        const B = $('board'),
-          clear = () =>
-            document.querySelectorAll('.ins,.end').forEach((e) => e.classList.remove('ins', 'end'));
+        const clear = () =>
+            document
+              .querySelectorAll('.ins,.end,.into')
+              .forEach((e) => e.classList.remove('ins', 'end', 'into')),
+          // Exits and their cards wrap into rows, so the row counts too
+          ahead = (e, r) =>
+            e.clientY < r.top || (e.clientY < r.bottom && e.clientX < r.left + r.width / 2);
         const spot = (e) => {
           const col = e.target.closest?.('.col');
           if (!col) return null;
           const b = [...col.querySelectorAll('.card:not(.drag)')].find((c) => {
             const r = c.getBoundingClientRect();
-            return e.clientY < r.top + r.height / 2;
+            return col.matches('.exit') ? ahead(e, r) : e.clientY < r.top + r.height / 2;
           });
           return { col, b };
         };
-        // The column the dragged one will land before; none means the end
-        const colSpot = (e) =>
-          [...B.querySelectorAll('.col:not(.drag)')].find((c) => {
-            const r = c.getBoundingClientRect();
-            return e.clientX < r.left + r.width / 2;
-          });
+        // The other columns in the lane of the dragged one, and the one it will land before;
+        // none means the end
+        const colSpot = (e) => {
+          const { exit } = colInfo(drag),
+            all = [...B.querySelectorAll('.col:not(.drag)')].filter(
+              (c) => c.matches('.exit') === exit,
+            );
+          return {
+            all,
+            c: all.find((c) => {
+              const r = c.getBoundingClientRect();
+              return exit ? ahead(e, r) : e.clientX < r.left + r.width / 2;
+            }),
+          };
+        };
         B.addEventListener('dragstart', (e) => {
           const h = e.target.closest?.('.col h2');
           if (h) {
@@ -2220,32 +2405,37 @@
           if (drag.head) {
             e.preventDefault();
             clear();
-            const c = colSpot(e);
+            const { all, c } = colSpot(e);
             if (c) c.classList.add('ins');
-            else [...B.querySelectorAll('.col:not(.drag)')].at(-1)?.classList.add('end');
+            else all.at(-1)?.classList.add('end');
             return;
           }
           const s = spot(e);
           clear();
           if (!s) return;
           e.preventDefault();
-          s.b ? s.b.classList.add('ins') : s.col.querySelector('.list').classList.add('end');
+          if (s.b) s.b.classList.add('ins');
+          else if (s.col.matches('.exit')) s.col.classList.add('into');
+          else s.col.querySelector('.list').classList.add('end');
         });
         B.addEventListener('drop', (e) => {
           if (!drag) return;
           if (drag.head) {
             e.preventDefault();
             const col = drag,
-              c = colSpot(e);
+              { c } = colSpot(e);
             drag = null;
-            return moveCol(col, c && model.cols[c.dataset.c]);
+            return moveInLane(col, c && model.cols[c.dataset.c]);
           }
           const s = spot(e);
           if (!s) return;
           e.preventDefault();
-          const k = drag;
+          const k = drag,
+            to = model.cols[s.col.dataset.c];
           drag = null;
-          move(k, model.cols[s.col.dataset.c], s.b && get(s.b));
+          if (s.b) return move(k, to, get(s.b));
+          if (!s.col.matches('.exit') || s.col.matches('.open')) return move(k, to);
+          if (!to.items.includes(k)) move(k, to, first(to)); // folded
         });
         B.addEventListener('dragend', () => {
           drag = null;
@@ -2269,18 +2459,34 @@
           if (e.target.closest('label,a')) return;
           const act = e.target.closest('[data-do]')?.dataset.do;
           if (act) return begin(act);
+          const exit = e.target.closest('.exit h2');
+          if (exit) return fold(exit.parentElement.dataset.c);
           const c = e.target.closest('.card');
           if (c && !c.matches('.edit')) openCard(+c.dataset.c, +c.dataset.i);
         });
+        function fold(ci) {
+          const { name } = colInfo(model.cols[ci]);
+          if (!unfolded.delete(name)) unfolded.add(name);
+          draw();
+        }
+        const STEP = { ArrowLeft: -1, ArrowRight: 1 };
         B.addEventListener('keydown', (e) => {
-          if (e.target.matches('.col h2')) {
-            const ci = +e.target.parentElement.dataset.c,
-              to = ci + { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+          if (e.target.closest('.col h2')) {
+            const { c } = e.target.closest('.col').dataset,
+              col = model.cols[c],
+              all = lane(col),
+              to = all.indexOf(col) + STEP[e.key];
+            if (e.target.matches('b') && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              return fold(c);
+            }
             if (!e.altKey || isNaN(to)) return;
             e.preventDefault();
-            if (!model.cols[to]) return;
-            moveCol(model.cols[ci], model.cols[to > ci ? to + 1 : to]);
-            B.querySelectorAll('.col h2')[to].focus();
+            if (!all[to]) return;
+            moveInLane(col, all[STEP[e.key] > 0 ? to + 1 : to]);
+            // The model is new: the same place in the lane, now in another position in the file
+            const { exit } = colInfo(col);
+            focusCol(model.cols.indexOf(model.cols.filter((x) => colInfo(x).exit === exit)[to]));
             return;
           }
           if (!e.target.classList.contains('card')) return;
@@ -2293,10 +2499,15 @@
           }
           if (!e.altKey || !e.key.startsWith('Arrow')) return;
           e.preventDefault();
-          const list = cards(model.cols[ci]);
-          if (e.key === 'ArrowLeft' && ci) move(k, model.cols[ci - 1]);
-          else if (e.key === 'ArrowRight' && model.cols[ci + 1]) move(k, model.cols[ci + 1]);
-          else if (e.key === 'ArrowUp' && i) move(k, model.cols[ci], list[i - 1]);
+          // Sideways, a card stays in its lane: walking to an exit would record the wrong stage
+          const list = cards(model.cols[ci]),
+            all = lane(model.cols[ci]),
+            to = all[all.indexOf(model.cols[ci]) + STEP[e.key]];
+          if (to) {
+            const { exit, name } = colInfo(to);
+            if (exit) unfolded.add(name); // so the card stays in view
+            move(k, to, first(to));
+          } else if (e.key === 'ArrowUp' && i) move(k, model.cols[ci], list[i - 1]);
           else if (e.key === 'ArrowDown' && list[i + 1]) move(k, model.cols[ci], list[i + 2]);
           focusAt(...at);
         });
@@ -2316,7 +2527,7 @@
               };
             put(k, c, cards(c)[0]); // at the top of the column
             commit(k);
-            document.querySelectorAll('.list')[a].scrollTop = 0;
+            colAt(a).querySelector('.list').scrollTop = 0;
             $('add-' + a).focus();
             if (!shows(k)) say(tr('Card created, but the current filter hides it.'));
           } else {
@@ -2401,7 +2612,7 @@
           if (v === w.was || !v.trim()) return false;
           w.card.lines = cardLines(v, w.card);
           const r = info(w.card);
-          if (r.title && !r.since && !r.done && !DONE.test(colInfo(model.cols[w.c]).name))
+          if (r.title && !r.since && !r.done && !rests(model.cols[w.c]))
             w.card.lines[0] = stamp(w.card.lines[0]);
           return true;
         }
@@ -2503,7 +2714,7 @@
         });
         addEventListener('pagehide', () => writing && saveCard());
 
-        const FIELDS = ['ft', 'fc', 'fp', 'fg', 'fd', 'fs', 'fb'],
+        const FIELDS = ['ft', 'fc', 'fp', 'fg', 'fd', 'fs', 'fm', 'fb'],
           form = () => FIELDS.map((i) => $(i).value).join('\0');
         let clean = '', // the modal's fields as they were opened
           odd = {}; // dates in the file that don't exist in the calendar
@@ -2548,12 +2759,19 @@
           putDate('fd', r.due);
           putDate('fs', r.since);
           $('fb').value = body(k);
-          $('fc').innerHTML = model.cols
-            .map(
-              (c, i) =>
-                `<option value="${i}"${c.items.includes(k) ? ' selected' : ''}>${esc(colInfo(c).name)}</option>`,
-            )
-            .join('');
+          $('fm').value = r.from;
+          $('fml').hidden = !colInfo(model.cols.find((c) => c.items.includes(k))).exit;
+          const options = (exit) =>
+              model.cols
+                .map((c, i) =>
+                  colInfo(c).exit === exit
+                    ? `<option value="${i}"${c.items.includes(k) ? ' selected' : ''}>${esc(colInfo(c).name)}</option>`
+                    : '',
+                )
+                .join(''),
+            exits = options(true);
+          $('fc').innerHTML =
+            options(false) + (exits && `<optgroup label="${tr('Exits')}">${exits}</optgroup>`);
           clean = form();
           ask(false);
           $('dlg').showModal();
@@ -2597,6 +2815,7 @@
             prio: $('fp').value,
             due: $('fd').value || odd.fd,
             since: $('fs').value || odd.fs,
+            from: $('fm').value.trim(),
           });
           const dated = r.since !== info(k).since;
           if (head(r) !== was) k.lines[0] = head(r);
@@ -2612,7 +2831,7 @@
             ];
           $('dlg').close();
           const to = model.cols[$('fc').value];
-          to.items.includes(k) ? commit(k) : move(k, to, null, dated);
+          to.items.includes(k) ? commit(k) : move(k, to, first(to), dated);
           focusAt(...at);
         };
         $('md').addEventListener('input', () => {
@@ -2915,14 +3134,14 @@
         // Puts a board on screen. Whoever calls it has already kept the previous one.
         function showTab(t) {
           tab = t;
-          ({ text, name, eol, hist, picked, handle, linked, seen, dirty, stuck } = t);
+          ({ text, name, eol, hist, picked, unfolded, handle, linked, seen, dirty, stuck } = t);
           delete t.model;
           model = parse(text);
           typing = 0;
           $('q').value = t.q;
           $('md').value = text;
           $('board').innerHTML = ''; // or draw would keep the scroll of the previous board
-          $('board').scrollLeft = $('scroll').scrollTop = 0;
+          $('scroll').scrollTop = 0;
           draw();
           paint();
           status();
