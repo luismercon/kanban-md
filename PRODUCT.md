@@ -47,7 +47,6 @@ Four things must never be lost:
 
 Undecided:
 
-- Whether to host the page online, besides the source on GitHub.
 - Aging pace per column, and sharing with a team without git. Both are ideas, not approved.
 
 ## Brand Commitments

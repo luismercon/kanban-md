@@ -8,6 +8,7 @@ Code, comments, file format, sample data, documentation and commit messages are 
 
 - `kanban.html`: the whole app. Plain HTML, CSS and JavaScript, with no runtime dependencies, build or server. The only external load is the Overpass font (Google Fonts), with a system fallback.
 - `lang/`: one `.js` file per interface language besides English. They are scripts, not JSON, because browsers don't let a page opened from disk read a `.json`.
+- `index.html` and `.nojekyll`: only for the online version, https://luismercon.github.io/kanban-md/, which GitHub Pages publishes from `main` on every push. `index.html` just opens `kanban.html`.
 - `data/template.md`: versioned sample board.
 - `data/markdown.md`: the author's own board. Git ignores it, along with everything else in `data/` except the template. Never commit it. To create it, copy the template.
 - `README.md`: for people using the board or looking at the project on GitHub. Keep its browser and file format notes in step with the "Help" page. Its screenshots are in `docs/` and show the built-in example.

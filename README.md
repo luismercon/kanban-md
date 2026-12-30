@@ -2,6 +2,8 @@
 
 A personal Kanban board that lives in a single Markdown file. Move a card and the file changes; edit the file and the board changes.
 
+**[Try it online](https://luismercon.github.io/kanban-md/)**: click **See an example** to look around. Nothing you write is uploaded.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/board-dark.png" />
   <img src="docs/board-light.png" alt="A board with three columns beside its Markdown file. Older cards look like yellowed, stained and worn paper." />
@@ -15,7 +17,7 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 
 ## Getting started
 
-1. Download this project and open `kanban.html` in Chrome or Edge, or use the [desktop shortcut](#desktop-shortcut-windows).
+1. Open the [online version](https://luismercon.github.io/kanban-md/) in Chrome or Edge. To keep your own copy, download this project and open `kanban.html`, or use the [desktop shortcut](#desktop-shortcut-windows).
 2. Click **Create board**, or **Open .md** if you already have a file. **See an example** shows a ready-made board to try out.
 3. For a new board, click **Save to file**, below the title. From then on, every change saves automatically.
 
