@@ -9,4 +9,8 @@ export default [
     plugins: { html },
     languageOptions: { sourceType: 'script', globals: globals.browser },
   },
+  {
+    files: ['lang/*.js'],
+    languageOptions: { sourceType: 'script', globals: globals.browser },
+  },
 ];

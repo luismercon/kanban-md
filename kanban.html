@@ -166,7 +166,7 @@
         font-size: 16px;
       }
       #tog {
-        min-width: 156px; /* fits both labels, so toggling doesn't shift the toolbar */
+        min-width: 172px; /* fits both labels in every language, so toggling doesn't shift the toolbar */
       }
       #more svg {
         width: 12px;
@@ -217,6 +217,9 @@
         padding: 4px;
         border-radius: 8px;
         background: var(--col);
+      }
+      #langs .pick {
+        grid-template-columns: repeat(2, 1fr);
       }
       .pick label {
         position: relative;
@@ -327,6 +330,10 @@
               <label><input type="radio" name="theme" value="light" />Light</label>
               <label><input type="radio" name="theme" value="dark" />Dark</label>
             </div>
+          </fieldset>
+          <fieldset id="langs" hidden>
+            <legend>Language</legend>
+            <div class="pick"></div>
           </fieldset>
         </div>
         <a class="btn" id="help" href="#help">Help</a>
@@ -748,7 +755,7 @@
         </div>
         <details>
           <summary>File format</summary>
-          <ul>
+          <ul id="format">
             <li><code># Title</code> names the board</li>
             <li><code>## Column (limit: 3)</code> creates a column; the limit is optional</li>
             <li><code>- [ ] Card #tag !high due:2027-01-15</code></li>
@@ -996,7 +1003,8 @@
         <h2>Done columns</h2>
         <p>
           Columns whose name starts with Done, Complete or Finished mark a card with
-          <code>[x]</code> when it enters and unmark it when it leaves.
+          <code>[x]</code> when it enters and unmark it when it leaves. The Portuguese names
+          Concluído, Feito and Pronto work too.
         </p>
 
         <h2>Aging</h2>
@@ -1032,7 +1040,7 @@
           </li>
           <li><strong>Undo:</strong> use the button or Ctrl+Z (Cmd+Z on a Mac).</li>
           <li>
-            <strong>Theme:</strong> choose System, Light or Dark in “More”. The choice stays in this
+            <strong>Theme and language:</strong> choose them in “More”. The choices stay in this
             browser, not in the file.
           </li>
         </ul>
@@ -1182,9 +1190,9 @@
           <label
             >Priority<select id="fp">
               <option value="">None</option>
-              <option>high</option>
-              <option>medium</option>
-              <option>low</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
             </select></label
           >
         </div>
@@ -1324,15 +1332,70 @@
       </form>
     </dialog>
 
+    <!-- One line per language; without its file, the board just stays in English -->
+    <script src="lang/pt-BR.js"></script>
     <script>
       {
         const $ = (i) => document.getElementById(i),
           KEY = 'kanban-md-v2';
         const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt() + ';');
+        // How this browser shows the board, not board data: it stays out of the file
+        const PREFS = 'kanban-md-prefs';
+        let prefs = {};
+        try {
+          prefs = JSON.parse(localStorage.getItem(PREFS)) || {};
+        } catch {
+          // storage blocked or unreadable: use the defaults
+        }
+        function prefer(key, v) {
+          prefs[key] = v;
+          try {
+            localStorage.setItem(PREFS, JSON.stringify(prefs));
+          } catch {
+            // no space or blocked: the choice lasts until the page closes
+          }
+        }
+
+        // ---------- Language. The code is written in English; each file in lang/ adds a language to
+        // LANGS. File keywords (due:, since:, !high...) are the same in every language.
+        const LANGS = window.LANGS || {};
+        let lang = 'en';
+        // tr('{0} of {1}', 2, 3): the text in the current language, with its values filled in
+        const tr = (s, ...v) => (LANGS[lang]?.texts[s] || s).replace(/\{(\d)\}/g, (_, i) => v[i]);
+        // Texts written in the HTML, collected before the board draws anything of the user's
+        const fixed = [];
+        for (const e of document.body.querySelectorAll('*')) {
+          if (e.closest('article, #format, script, style')) continue;
+          for (const a of ['placeholder', 'aria-label']) {
+            const s = e.getAttribute(a);
+            if (s) fixed.push(() => e.setAttribute(a, tr(s)));
+          }
+          for (const n of e.childNodes) {
+            const s = n.nodeType === Node.TEXT_NODE && n.data.trim().replace(/\s+/g, ' ');
+            if (s) fixed.push(() => (n.data = tr(s)));
+          }
+        }
+        // Long texts: the English in the HTML, or the same block from the language file
+        const pages = ['p-help', 'p-about', 'format'].map((id) => [id, $(id).innerHTML]);
+        function speak(l) {
+          lang = document.documentElement.lang = l;
+          for (const f of fixed) f();
+          for (const [id, en] of pages) $(id).innerHTML = LANGS[l]?.pages[id] || en;
+        }
+        const short = (l) => l.toLowerCase().split('-')[0];
+        speak(
+          LANGS[prefs.lang] || prefs.lang === 'en'
+            ? prefs.lang
+            : Object.keys(LANGS).find((l) => short(l) === short(navigator.language)) || 'en',
+        );
+
         const CARD = /^([-*+]) +(?:\[([ xX])\](?: +|$))?(.*)$/,
           SUB = /^(\s+[-*+] +\[)([ xX])(\] +)(.*)$/;
         const SINCE = /\ssince:(\d{4}-\d\d-\d\d)(?=\s|$)/i;
-        const DONE = /^(done|complete|finished)/i;
+        const DONE = new RegExp(
+          `^(${['done', 'complete', 'finished', ...Object.values(LANGS).flatMap((l) => l.done)].join('|')})`,
+          'i',
+        );
 
         // ---------- Markdown -> model. Every line of the file is kept in some block, so
         // joining the blocks gives back the original text, byte for byte.
@@ -1514,7 +1577,9 @@
           }
           const all = [...model.pre, ...order.flatMap((c) => lines.get(c))].join('\n');
           if (parse(all).cols.length !== order.length)
-            return say('There is an unclosed code block. Close it in the Markdown before moving.');
+            return say(
+              tr('There is an unclosed code block. Close it in the Markdown before moving.'),
+            );
           const from = order
             .slice(0, order.indexOf(col))
             .reduce((n, c) => n + lines.get(c).length, model.pre.length);
@@ -1599,10 +1664,14 @@
           set(flat(model).join('\n'), { from, to });
         }
         const day = (s) => {
-          const [y, m, d] = s.split('-'),
-            month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1];
-          if (!month) return s;
-          return `${month} ${+d}${+y === new Date().getFullYear() ? '' : ', ' + y}`;
+          const [y, m, d] = s.split('-').map(Number),
+            date = new Date(y, m - 1, d);
+          if (date.getDate() !== d || date.getMonth() !== m - 1) return s; // 2026-02-31
+          return date.toLocaleDateString(lang, {
+            day: 'numeric',
+            month: 'short',
+            year: y === new Date().getFullYear() ? undefined : 'numeric',
+          });
         };
         const inline = (s) =>
           esc(s)
@@ -1633,10 +1702,10 @@
           });
           const meta = [
             r.prio &&
-              `<span class="${r.prio === 'high' ? 'hot' : ''}">${r.prio[0].toUpperCase() + r.prio.slice(1)} priority</span>`,
+              `<span class="${r.prio === 'high' ? 'hot' : ''}">${tr(r.prio[0].toUpperCase() + r.prio.slice(1) + ' priority')}</span>`,
             r.due &&
-              `<span class="${late ? 'hot' : ''}">${late ? 'Overdue: ' : 'Due '}${day(r.due)}</span>`,
-            age && `<span>${n} day${n > 1 ? 's' : ''} in column</span>`,
+              `<span class="${late ? 'hot' : ''}">${tr(late ? 'Overdue: {0}' : 'Due {0}', day(r.due))}</span>`,
+            age && `<span>${tr(n > 1 ? '{0} days in column' : '{0} day in column', n)}</span>`,
             ...r.tags.map((t) => `<b>#${esc(t)}</b>`),
           ]
             .filter(Boolean)
@@ -1644,7 +1713,7 @@
           const cls = `card${r.done ? ' ok' : ''}${age ? ' old o' + age : ''}`;
           return (
             `<article class="${cls}" draggable="true" tabindex="0" data-c="${ci}" data-i="${i}">` +
-            `<h3>${inline(r.title) || 'Untitled'}</h3>` +
+            `<h3>${inline(r.title) || tr('Untitled')}</h3>` +
             (p.length ? `<p>${p.join('<br>')}</p>` : '') +
             subs +
             (meta ? `<div class="meta">${meta}</div>` : '') +
@@ -1672,13 +1741,13 @@
             : '';
           $('taglist').innerHTML =
             [...all]
-              .sort(([a], [b]) => a.localeCompare(b, 'en'))
+              .sort(([a], [b]) => a.localeCompare(b, lang))
               .map(
                 ([id, e]) =>
                   `<button data-tag="${esc(id)}" aria-pressed="${picked.has(id)}">` +
                   `#${esc(e.t)} <small>${e.n}</small></button>`,
               )
-              .join('') + (picked.size ? '<button data-tag="">Clear</button>' : '');
+              .join('') + (picked.size ? `<button data-tag="">${tr('Clear')}</button>` : '');
           // Redrawing replaces the buttons: focus the same one again, or the first if it is gone
           if (had !== undefined)
             (
@@ -1687,23 +1756,23 @@
             )?.focus();
         }
         // First screen, when the board is empty
-        const HELLO =
-          '<section class="hello"><h2>Your Kanban board in a text file</h2>' +
-          '<p>Move a card and the file changes. Edit the file and the board changes. ' +
-          'Cards that stay put age like paper, so you notice what was left behind.</p>' +
-          '<div class="demo" aria-hidden="true"><pre><code>- [ ] Renew my passport #home !high</code></pre>' +
-          '<div><strong>Renew my passport</strong><span><i>High priority</i><b>#home</b></span></div></div>' +
-          '<div class="do"><button class="go" data-do="new">Create board</button>' +
-          '<button data-do="open">Open .md</button><button data-do="demo">See an example</button></div>' +
-          '<p class="copy">This browser can\'t save straight to the file. ' +
-          'For autosave, open this page in Chrome or Edge.</p>' +
-          '<small>Your content never leaves your computer. <a href="#about">Learn more</a></small></section>';
+        const hello = () =>
+          `<section class="hello"><h2>${tr('Your Kanban board in a text file')}</h2>` +
+          `<p>${tr('Move a card and the file changes. Edit the file and the board changes. Cards that stay put age like paper, so you notice what was left behind.')}</p>` +
+          `<div class="demo" aria-hidden="true"><pre><code>- [ ] ${tr('Renew my passport')} #${tr('home')} !high</code></pre>` +
+          `<div><strong>${tr('Renew my passport')}</strong><span><i>${tr('High priority')}</i><b>#${tr('home')}</b></span></div></div>` +
+          `<div class="do"><button class="go" data-do="new">${tr('Create board')}</button>` +
+          `<button data-do="open">${tr('Open .md')}</button><button data-do="demo">${tr('See an example')}</button></div>` +
+          `<p class="copy">${tr("This browser can't save straight to the file. For autosave, open this page in Chrome or Edge.")}</p>` +
+          `<small>${tr('Your content never leaves your computer.')} <a href="#about">${tr('Learn more')}</a></small></section>`;
         const ago = (n) => {
           const d = new Date();
           d.setDate(d.getDate() - n);
           return iso(d);
         };
-        const example = () => `# Moving house
+        const example = () =>
+          LANGS[lang]?.example(ago) ||
+          `# Moving house
 
 <!-- aging: 7, 14, 30 -->
 
@@ -1757,14 +1826,13 @@
           const pos = [...document.querySelectorAll('.list')].map((e) => e.scrollTop),
             q = query();
           $('title').textContent = (
-            model.pre.find((l) => /^#\s+\S/.test(l)) || '# Untitled board'
+            model.pre.find((l) => /^#\s+\S/.test(l)) || '# ' + tr('Untitled board')
           ).replace(/^#\s+/, '');
           $('undo').disabled = !hist.length;
           $('board').innerHTML =
             (model.cols.length
               ? ''
-              : '<p>This file has no columns yet. Create one in the “New column” field ' +
-                'or write <code>## To do</code> in the Markdown.</p>') +
+              : `<p>${tr('This file has no columns yet. Create one in the “New column” field or write {0} in the Markdown.', `<code>## ${tr('To do')}</code>`)}</p>`) +
             model.cols
               .map((c, ci) => {
                 const h = colInfo(c),
@@ -1773,21 +1841,21 @@
                 const shown = all
                   .map((k, i) => (shows(k, q) ? cardHTML(k, ci, i, lim) : ''))
                   .join('');
-                const count = `${all.length}${h.max ? ' of ' + h.max : ''}`;
+                const count = h.max ? tr('{0} of {1}', all.length, h.max) : all.length;
                 return (
                   `<section class="col" data-c="${ci}">` +
-                  `<h2 draggable="true" tabindex="0" title="Drag or press Alt + arrows to reorder">${esc(h.name)}` +
-                  `<span class="${over ? 'over' : ''}"${over ? ' title="Over the limit"' : ''}>${count}</span></h2>` +
+                  `<h2 draggable="true" tabindex="0" title="${tr('Drag or press Alt + arrows to reorder')}">${esc(h.name)}` +
+                  `<span class="${over ? 'over' : ''}"${over ? ` title="${tr('Over the limit')}"` : ''}>${count}</span></h2>` +
                   `<div class="list">${shown}</div>` +
-                  `<form data-add="${ci}"><input id="add-${ci}" placeholder="New card" ` +
-                  `aria-label="New card in ${esc(h.name)}" autocomplete="off"></form>` +
+                  `<form data-add="${ci}"><input id="add-${ci}" placeholder="${tr('New card')}" ` +
+                  `aria-label="${tr('New card in {0}', esc(h.name))}" autocomplete="off"></form>` +
                   '</section>'
                 );
               })
               .join('') +
-            '<form id="newcol"><input id="colname" placeholder="New column" ' +
-            'aria-label="New column" autocomplete="off"></form>';
-          if (!text.trim()) $('board').innerHTML = HELLO;
+            `<form id="newcol"><input id="colname" placeholder="${tr('New column')}" ` +
+            `aria-label="${tr('New column')}" autocomplete="off"></form>`;
+          if (!text.trim()) $('board').innerHTML = hello();
           document.querySelectorAll('.list').forEach((e, i) => (e.scrollTop = pos[i] || 0));
           refocus();
         }
@@ -1956,7 +2024,7 @@
             commit(k);
             document.querySelectorAll('.list')[a].scrollTop = 0;
             $('add-' + a).focus();
-            if (!shows(k)) say('Card created, but the current filter hides it.');
+            if (!shows(k)) say(tr('Card created, but the current filter hides it.'));
           } else {
             const l = flat(model);
             while (l.length && !l.at(-1).trim()) l.pop();
@@ -1969,14 +2037,18 @@
           if (!handle) [name, eol] = ['board.md', '\n']; // an earlier draft may have left another name
           if (act === 'demo') {
             set(example(), { saved: true });
-            say('This is an example, so try anything. “Undo” takes you back to the first screen.');
+            say(
+              tr('This is an example, so try anything. “Undo” takes you back to the first screen.'),
+            );
             return focusAt(0, 0);
           }
-          set('# My board\n\n## To do\n\n## In progress\n\n## Done\n');
+          set(LANGS[lang]?.board || '# My board\n\n## To do\n\n## In progress\n\n## Done\n');
           say(
             handle
-              ? 'Board created. Write your first card.'
-              : 'Board created. Write your first card, then keep the board with the button beside “Not saved”.',
+              ? tr('Board created. Write your first card.')
+              : tr(
+                  'Board created. Write your first card, then keep the board with the button beside “Not saved”.',
+                ),
           );
           $('add-0').focus();
         }
@@ -1991,7 +2063,11 @@
           odd[id] = bad ? v : '';
           $(id + 'w').hidden = !bad;
           $(id + 'w').textContent = bad
-            ? `The date ${v} doesn't exist. It stays in the file until you pick another one in “${id === 'fd' ? 'Due date' : 'In column since'}”.`
+            ? tr(
+                "The date {0} doesn't exist. It stays in the file until you pick another one in “{1}”.",
+                v,
+                tr(id === 'fd' ? 'Due date' : 'In column since'),
+              )
             : '';
         }
         for (const id of ['fd', 'fs'])
@@ -2050,7 +2126,7 @@
           $('dlg').close();
           commit();
           focusAt(ci, i);
-          say('Card deleted. Use Undo to bring it back.');
+          say(tr('Card deleted. Use Undo to bring it back.'));
         };
         $('f').onsubmit = (e) => {
           e.preventDefault();
@@ -2118,22 +2194,6 @@
           true,
         );
         addEventListener('resize', () => $('menu').hidePopover());
-        // How this browser shows the board, not board data: it stays out of the file
-        const PREFS = 'kanban-md-prefs';
-        let prefs = {};
-        try {
-          prefs = JSON.parse(localStorage.getItem(PREFS)) || {};
-        } catch {
-          // storage blocked or unreadable: use the defaults
-        }
-        function prefer(key, v) {
-          prefs[key] = v;
-          try {
-            localStorage.setItem(PREFS, JSON.stringify(prefs));
-          } catch {
-            // no space or blocked: the choice lasts until the page closes
-          }
-        }
         for (const e of document.getElementsByName('theme')) {
           e.checked = e.value === (prefs.theme || '');
           e.onchange = () => {
@@ -2166,7 +2226,7 @@
           A.forEach((e, i) =>
             e.setCustomValidity(
               i && e.value && +e.value <= +A[i - 1].value
-                ? 'Use more days than in the previous stage.'
+                ? tr('Use more days than in the previous stage.')
                 : '',
             ),
           );
@@ -2176,13 +2236,13 @@
           $('agd').close();
           if (v !== (ages().join(', ') || 'off')) {
             setAges(v);
-            say('Aging pace saved in the Markdown.');
+            say(tr('Aging pace saved in the Markdown.'));
           }
         };
         const undo = () => {
           if (!hist.length) return;
           set(hist.pop(), { keep: true });
-          say('Last change undone.');
+          say(tr('Last change undone.'));
         };
         $('undo').onclick = undo;
         addEventListener('keydown', (e) => {
@@ -2211,13 +2271,13 @@
         function status(s) {
           const some = !!text.trim();
           // While connected, a change is already on its way to the file, unless the save failed
-          if (dirty && linked && !stuck) s ??= 'Saving…';
+          if (dirty && linked && !stuck) s ??= tr('Saving…');
           document.body.classList.toggle('linked', !!handle);
           // With no file and no changes, there is only something to say if a copy was opened
           $('where').hidden = !handle && (!some || (!dirty && name === 'board.md'));
           $('fname').textContent = name;
           $('state').textContent =
-            s ?? (dirty ? 'Not saved' : linked ? 'Saved' : handle ? 'No access to file' : '');
+            s ?? tr(dirty ? 'Not saved' : linked ? 'Saved' : handle ? 'No access to file' : '');
           $('state').className = !s && (dirty || (handle && !linked)) ? 'hot' : '';
           const act = handle
             ? linked
@@ -2225,7 +2285,7 @@
               : 'Reconnect'
             : some && dirty && (direct ? 'Save to file' : !$('save').hidden && 'Download .md');
           $('link').hidden = !act;
-          $('link').textContent = act || '';
+          $('link').textContent = tr(act || '');
           $('nob').hidden = !copies || !dirty || !some;
         }
         function failed(e) {
@@ -2234,8 +2294,11 @@
           status();
           say(
             e.name === 'NotFoundError'
-              ? `${name} wasn't found on disk. The board is safe in this browser's draft; use Open .md.`
-              : `Couldn't access ${name}. The board is safe in this browser's draft.`,
+              ? tr(
+                  "{0} wasn't found on disk. The board is safe in this browser's draft; use Open .md.",
+                  name,
+                )
+              : tr("Couldn't access {0}. The board is safe in this browser's draft.", name),
           );
         }
         async function read(f) {
@@ -2257,14 +2320,14 @@
         }
         function opened(n) {
           const total = model.cols.reduce((sum, c) => sum + cards(c).length, 0);
-          const dated = n ? ` ${n} without a date started counting today.` : '';
-          say(`${name} opened. Columns: ${model.cols.length}. Cards: ${total}.${dated}`);
+          const dated = n ? ' ' + tr('{0} without a date started counting today.', n) : '';
+          say(tr('{0} opened. Columns: {1}. Cards: {2}.', name, model.cols.length, total) + dated);
         }
         const unreadable = (e) =>
           say(
             e instanceof TypeError
-              ? 'This file is not in UTF-8. Convert it before opening.'
-              : "Couldn't read this file.",
+              ? tr('This file is not in UTF-8. Convert it before opening.')
+              : tr("Couldn't read this file."),
           );
         // Resolves to 'file', 'board' or '' (canceled)
         function choose(msg) {
@@ -2286,10 +2349,13 @@
               return; // tries again when the modal closes or the card is dropped
             } else if (!dirty) {
               adopt(d);
-              say(`${name} changed outside the board and was reloaded.`);
+              say(tr('{0} changed outside the board and was reloaded.', name));
             } else {
               const pick = await choose(
-                `${d.name} changed outside the board, and there are changes here that haven't been saved to it.`,
+                tr(
+                  "{0} changed outside the board, and there are changes here that haven't been saved to it.",
+                  d.name,
+                ),
               );
               if (pick === 'file') adopt(d);
               else if (pick === 'board') {
@@ -2298,7 +2364,7 @@
               } else {
                 linked = false;
                 status();
-                say('Saving is paused. Use Reconnect to choose a version.');
+                say(tr('Saving is paused. Use Reconnect to choose a version.'));
                 return;
               }
             }
@@ -2310,7 +2376,7 @@
         }
         async function write() {
           const sent = out();
-          status('Saving…');
+          status(tr('Saving…'));
           const w = await handle.createWritable();
           try {
             await w.write(sent);
@@ -2360,8 +2426,10 @@
             const pick =
               dirty && text.trim() && d.raw !== out()
                 ? await choose(
-                    `The board on screen has changes that are not in ${d.name}. ` +
-                      `Using the board on screen replaces the contents of ${d.name}.`,
+                    tr(
+                      'The board on screen has changes that are not in {0}. Using the board on screen replaces the contents of {0}.',
+                      d.name,
+                    ),
                   )
                 : 'clean';
             if (!pick) return;
@@ -2378,7 +2446,7 @@
               n = adopt(d, pick === 'clean');
             }
             await remember(h);
-            if (!granted) return say(`No permission to save to ${name}. Use Reconnect.`);
+            if (!granted) return say(tr('No permission to save to {0}. Use Reconnect.', name));
             await syncNow();
             opened(n);
           });
@@ -2413,7 +2481,7 @@
             h = await showSaveFilePicker({ suggestedName: name, types: TYPES });
           } catch (e) {
             if (e.name !== 'AbortError')
-              say("Couldn't create the file. Use “Download .md” in the “More” menu.");
+              say(tr("Couldn't create the file. Use “Download .md” in the “More” menu."));
             return;
           }
           await enqueue(async () => {
@@ -2424,7 +2492,7 @@
             name = h.name;
             await remember(h);
             await syncNow();
-            say(`${name} created. From now on, changes save to it automatically.`);
+            say(tr('{0} created. From now on, changes save to it automatically.', name));
           });
         }
         $('open').onclick = async () => {
@@ -2444,8 +2512,8 @@
         };
         $('link').onclick = async () => {
           if (!handle) return direct ? saveAs() : $('save').click();
-          if (!(await permit(handle))) return say(`No permission to access ${name}.`);
-          say(linked ? '' : `${name} reconnected.`);
+          if (!(await permit(handle))) return say(tr('No permission to access {0}.', name));
+          say(linked ? '' : tr('{0} reconnected.', name));
           linked = true;
           stuck = false;
           status();
@@ -2470,8 +2538,8 @@
         const out = () => text.replace(/\n/g, eol);
         $('copy').onclick = () =>
           navigator.clipboard.writeText(out()).then(
-            () => say('Markdown copied.'),
-            () => say('The browser blocked the copy. Select the text in the Markdown panel.'),
+            () => say(tr('Markdown copied.')),
+            () => say(tr('The browser blocked the copy. Select the text in the Markdown panel.')),
           );
         if (!window.claude?.use) {
           // opened straight from the computer
@@ -2483,7 +2551,7 @@
             a.download = name;
             a.click();
             setTimeout(() => URL.revokeObjectURL(u), 1000);
-            say(`${name} downloaded.`);
+            say(tr('{0} downloaded.', name));
           };
         }
         window.claude
@@ -2493,15 +2561,15 @@
             $('save').hidden = false;
             $('save').onclick = () =>
               d.save({ filename: name, data: out() }).then(
-                () => say(`${name} downloaded.`),
-                () => say("The download didn't finish. Use Copy Markdown."),
+                () => say(tr('{0} downloaded.', name)),
+                () => say(tr("The download didn't finish. Use Copy Markdown.")),
               );
           })
           .catch(() => {});
         const panel = (on) => {
           $('src').hidden = !on;
           $('main').classList.toggle('two', on);
-          $('tog').textContent = on ? 'Hide Markdown' : 'Show Markdown';
+          $('tog').textContent = tr(on ? 'Hide Markdown' : 'Show Markdown');
           $('tog').setAttribute('aria-expanded', on);
         };
         $('tog').onclick = () => panel($('src').hidden);
@@ -2509,6 +2577,10 @@
 
         // ---------- Help and About pages: the address (#help, #about) says which one shows
         const PAGES = { '#help': 'Help', '#about': 'About' };
+        function titled() {
+          const at = PAGES[location.hash];
+          document.title = (at ? tr(at) + ' · ' : '') + tr('Kanban in Markdown');
+        }
         function route() {
           const at = PAGES[location.hash] ? location.hash : '',
             back = !at && $('main').hidden;
@@ -2520,12 +2592,32 @@
             if (p === at) a.setAttribute('aria-current', 'page');
             else a.removeAttribute('aria-current');
           }
-          document.title = (at ? PAGES[at] + ' · ' : '') + 'Kanban in Markdown';
+          titled();
           if (at)
             $('p-' + at.slice(1))
               .querySelector('h1')
               .focus();
           else if (back) $('help').focus();
+        }
+        $('langs').hidden = !Object.keys(LANGS).length;
+        $('langs').querySelector('.pick').innerHTML = [['en', 'English']]
+          .concat(Object.entries(LANGS).map(([l, { name }]) => [l, name]))
+          .map(
+            ([l, name]) =>
+              `<label lang="${l}"><input type="radio" name="lang" value="${l}">${name}</label>`,
+          )
+          .join('');
+        for (const e of document.getElementsByName('lang')) {
+          e.checked = e.value === lang;
+          e.onchange = () => {
+            prefer('lang', e.value);
+            speak(e.value);
+            panel(!$('src').hidden);
+            titled();
+            draw();
+            status();
+            say('');
+          };
         }
         addEventListener('hashchange', route);
         route();
@@ -2545,7 +2637,7 @@
             dirty = s.dirty ?? !!text.trim(); // drafts without this field were never saved to a file
           }
           set(fill(text).t, { keep: true });
-          say(text ? 'Drag cards or edit the Markdown: each updates the other.' : '');
+          say(text ? tr('Drag cards or edit the Markdown: each updates the other.') : '');
           const h = direct && (await recall());
           if (!h || handle) return;
           const p = await h.queryPermission({ mode: 'readwrite' }).catch(() => '');
@@ -2555,7 +2647,7 @@
           if (!text) name = h.name;
           status();
           if (linked) sync();
-          else say(`Click Reconnect to resume saving to ${h.name}.`);
+          else say(tr('Click Reconnect to resume saving to {0}.', h.name));
         };
         const hot = window.claude?.hot;
         hot?.snapshot?.(() => ({ text, name, eol }));

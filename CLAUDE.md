@@ -2,11 +2,12 @@
 
 A Kanban board whose only data source is a `.md` file. Editing the text redraws the board; changing the board rewrites the text.
 
-Everything is in English: interface, code comments, file format, sample data, documentation and commit messages. Keep it that way.
+Code, comments, file format, sample data, documentation and commit messages are in English. The interface is in English and Brazilian Portuguese; the only Portuguese in the project is that translation, in `lang/pt-BR.js`.
 
 ## Project
 
 - `kanban.html`: the whole app. Plain HTML, CSS and JavaScript, with no runtime dependencies, build or server. The only external load is the Overpass font (Google Fonts), with a system fallback.
+- `lang/`: one `.js` file per interface language besides English. They are scripts, not JSON, because browsers don't let a page opened from disk read a `.json`.
 - `data/template.md`: versioned sample board.
 - `data/markdown.md`: the author's own board. Git ignores it, along with everything else in `data/` except the template. Never commit it. To create it, copy the template.
 - `README.md`: for people using the board or looking at the project on GitHub. Keep its browser and file format notes in step with the "Help" page. Its screenshots are in `docs/` and show the built-in example.
@@ -66,15 +67,15 @@ There are no automated tests. When changing the parser, dates or file saving, go
 - Reorder columns: drag by the title with the mouse, or Alt + left/right arrows with the title focused. On touch, edit the Markdown.
 - Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card. Esc and "Cancel" ask before discarding changes, inside the same modal.
 - A date that doesn't exist (`due:2026-02-31`) can't be shown by the date field: the modal warns about it and keeps the text until the user picks another date.
-- The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Aging" and "Theme".
-- "Theme" is System (default), Light or Dark. It is a preference of the browser, not of the board: it lives in `localStorage` (key `kanban-md-prefs`), never in the file.
+- The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Aging", "Theme" and "Language".
+- "Theme" is System (default), Light or Dark. "Language" is English or Portuguese; without a choice, the board follows the browser and falls back to English. Both are preferences of the browser, not of the board: they live in `localStorage` (key `kanban-md-prefs`), never in the file.
 - With an empty file or none, the board shows a first screen with "Create board", "Open .md" and "See an example". The example has dates relative to today and doesn't count as an unsaved change until edited; it isn't offered while a file is connected, so it can't end up in it.
 - Filter by text, by tag, or both. The collapsible "Tags" menu under the toolbar lists every card tag with its card count, ignoring case; a card shows if it has any of the chosen tags. When closed, the menu still names the chosen tags. The filter is never saved, and opening another file clears it.
 - Undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
 - The column counter shows "N of limit" and stands out when over the limit, without blocking. An overdue card shows "Overdue".
 
 ### Done columns
-- Those starting with "Done", "Complete" or "Finished".
+- Those starting with "Done", "Complete" or "Finished", or with "Conclu", "Feito/a" or "Pronto/a", whatever the interface language.
 - Moving a card into one checks `[x]`; moving it out unchecks it.
 
 ### Aging
@@ -120,6 +121,10 @@ Conventions:
 - Text from the file goes through `esc` or `inline` before entering HTML.
 - Prettier does not format template literals. Break long ones by hand, without adding whitespace to the generated HTML.
 - Dates are always local: use `today()` and `iso()`, never `toISOString()`.
+- Interface texts are written in English in the code and go through `tr(text, ...values)`, which looks them up in the current language's `texts`; `{0}` marks a value. A text without a translation shows in English, so add new ones to every file in `lang/`. Texts in the HTML are collected into `fixed` when the page loads and translated by `speak`, without extra markup.
+- Help, About and "File format" are in English in `kanban.html` and in `pages` in each language file. Change them together.
+- To add a language: copy `lang/pt-BR.js`, translate it, and add its `<script>` line at the end of `kanban.html`. The "Language" option is built from the loaded files. Without any, the board is in English and the option is hidden.
+- File keywords are never translated, so a board opens the same in every language.
 - A small script in the `<head>` applies the chosen theme before the first paint, through `data-theme` on `<html>`. Without a choice there is no attribute and the system decides.
 - Colors are variables in `:root` with `light-dark()`. Every visual change must work in the light and dark themes.
 - `window.claude` exists only in the version hosted as an artifact in Claude (download and state between versions). Elsewhere the code uses browser APIs. If the project is local only, those parts can go.
@@ -154,4 +159,5 @@ Suggested but not yet approved. Ask before implementing.
 - Reloading the page keeps the draft and reconnects the file.
 - File changed outside: with nothing pending, with pending changes (all three modal answers), and with a card modal open.
 - Permission denied, file deleted, non-UTF-8 file, and a browser without `showOpenFilePicker`.
+- Both languages, switching between them with a file connected, and `kanban.html` alone, without `lang/`.
 - Light and dark themes, at 380 and 1280 px wide.

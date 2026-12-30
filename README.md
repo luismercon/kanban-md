@@ -11,6 +11,7 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 - **Nothing to install.** It's one HTML page, with no account or server.
 - **Stalled work shows.** Cards left in the same column age like old paper.
 - **Private.** Board content never leaves your computer.
+- **Light and dark, English and Portuguese.** The board follows your browser, or you choose in **More**.
 
 ## Getting started
 
@@ -87,11 +88,21 @@ The **Help** button on the board explains everything in more detail. There is a 
 
 ## How it works
 
-The whole app is `kanban.html`: plain HTML, CSS and JavaScript, with no dependencies or build step. The only thing it loads is a web font, with a system fallback.
+The app is `kanban.html`: plain HTML, CSS and JavaScript, with no dependencies or build step. Translations are separate files, and the page works without them, in English. The only thing it loads is a web font, with a system fallback.
 
 - **Lossless parsing.** Every line of the file is kept in some block, so joining the blocks gives back the original text. Changing a card touches only its own lines; comments, loose text and line endings stay as they were.
 - **One path for changes.** Dragging, editing, typing Markdown and undoing all end in the same function, which updates the model, the board and the text together.
 - **Safe saving.** The board checks the file on disk before writing. If the file also changed in another program, it asks which version to keep.
+
+## Languages
+
+The interface comes in English and Brazilian Portuguese. Each language besides English is one file in [`lang/`](lang). To add another:
+
+1. Copy `lang/pt-BR.js` to a file named after your language, such as `lang/es.js`, and change the code `'pt-BR'` inside it.
+2. Translate the texts. Anything you leave out shows in English.
+3. Add a `<script>` line for it at the end of `kanban.html`, beside the existing one.
+
+It then appears in **More > Language**. File keywords such as `due:` stay the same in every language, so any board opens anywhere.
 
 ## Development
 

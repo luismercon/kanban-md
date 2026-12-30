@@ -39,7 +39,7 @@ Four things must never be lost:
 
 - Cards with tags, priority, due date, description and subtasks; columns with optional limits; text and tag filters; undo; aging.
 - Cards and columns are reordered by drag or keyboard. Columns are renamed or deleted only in the Markdown.
-- The whole app is `kanban.html`: plain HTML, CSS and JavaScript, with no runtime dependencies or build. The only external load is a web font, with a system fallback.
+- The app is `kanban.html`, plus one optional file per translation in `lang/`: plain HTML, CSS and JavaScript, with no runtime dependencies or build. The only external load is a web font, with a system fallback.
 - Changing a card changes only its own lines. Comments, loose text, blank lines and line endings are kept.
 - Board data and settings live in the file. Nothing that matters exists only in the browser.
 - Old files and drafts must still open when the format changes.
@@ -52,7 +52,7 @@ Undecided:
 
 ## Brand Commitments
 
-- Interface, help, file format, sample data, code and documentation are in English.
+- Interface and help are in English and Brazilian Portuguese. File format, sample data, code and documentation are in English.
 - The page calls itself "Kanban in Markdown". Its icon is a sheet of aged paper with "M↓" above three columns. No final product name has been set.
 
 ## Evidence on Hand
