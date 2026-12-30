@@ -25,7 +25,7 @@ Four things must never be lost:
 
 1. **The user owns the file.** The board is a plain `.md`, readable, editable and versionable without the app.
 2. **Nothing to set up.** One HTML page, with no account, installation, server or terminal.
-3. **Stalled work shows.** Cards left in the same column age like old paper, at a pace stored in the file.
+3. **Stalled work shows.** Cards left in the same column count the days and warm in color, at a pace stored in the file.
 4. **Privacy.** Board content never leaves the computer.
 
 ## Operating Context
@@ -33,13 +33,13 @@ Four things must never be lost:
 - Main scene: desktop, a tab open all day, with short and frequent actions: add, move, check off, filter.
 - The same file may be open in a text editor. Outside changes are reloaded, and conflicts are put to the user.
 - Chrome and Edge save straight to the file. Other browsers open a copy, which the user downloads and puts in place of the original.
-- The phone has to be usable, but is not the main scene. Dragging does not work on touch; cards move through the card modal.
+- The phone has to be usable, but is not the main scene. Dragging does not work on touch; cards move through "All fields", in the open card.
 
 ## Capabilities and Constraints
 
 - Cards with tags, priority, due date, description and subtasks; columns with optional limits; text and tag filters; undo; aging.
 - Cards and columns are reordered by drag or keyboard. Columns are renamed or deleted only in the Markdown.
-- The app is `kanban.html`, plus one optional file per translation in `lang/`: plain HTML, CSS and JavaScript, with no runtime dependencies or build. The only external load is a web font, with a system fallback.
+- The app is `kanban.html`, plus one optional file per translation in `lang/`: plain HTML, CSS and JavaScript, with no runtime dependencies or build. The only external load is two web fonts, with system fallbacks.
 - Changing a card changes only its own lines. Comments, loose text, blank lines and line endings are kept.
 - Board data and settings live in the file. Nothing that matters exists only in the browser.
 - Old files and drafts must still open when the format changes.
@@ -53,6 +53,7 @@ Undecided:
 
 - Interface and help are in English and Brazilian Portuguese. File format, sample data, code and documentation are in English.
 - The page calls itself "Kanban in Markdown". Its icon is a sheet of aged paper with "M↓" above three columns. No final product name has been set.
+- The look is clean and familiar, close to Linear and Todoist: white page, gray columns, white cards, one purple accent. The author chose it over more unusual directions.
 
 ## Evidence on Hand
 

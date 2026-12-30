@@ -6,12 +6,12 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/board-dark.png" />
-  <img src="docs/board-light.png" alt="A board with three columns beside its Markdown file. Older cards look like yellowed, stained and worn paper." />
+  <img src="docs/board-light.png" alt="A board with three columns beside its Markdown file. Older cards are tinted yellow, orange and red, with the number of days on them." />
 </picture>
 
 - **You own the file.** The board is plain text, readable and editable without this project.
 - **Nothing to install.** It's one HTML page, with no account or server.
-- **Stalled work shows.** Cards left in the same column age like old paper.
+- **Stalled work shows.** Cards left in the same column count the days and turn yellow, orange, then red.
 - **Private.** Board content never leaves your computer.
 - **Light and dark, English and Portuguese.** The board follows your browser, or you choose in **More**.
 
@@ -20,6 +20,8 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 1. Open the [online version](https://luismercon.github.io/kanban-md/) in Chrome or Edge. To keep your own copy, download this project and open `kanban.html`, or use the [desktop shortcut](#desktop-shortcut-windows).
 2. Click **Create board**, or **Open .md** if you already have a file. **See an example** shows a ready-made board to try out.
 3. For a new board, click **Save to file**, below the title. From then on, every change saves automatically.
+
+Click a card to edit its Markdown right on the board; clicking outside saves it.
 
 The save state is next to the file name. When something needs your attention, a button appears beside it:
 
@@ -90,7 +92,7 @@ The **Help** button on the board explains everything in more detail. There is a 
 
 ## How it works
 
-The app is `kanban.html`: plain HTML, CSS and JavaScript, with no dependencies or build step. Translations are separate files, and the page works without them, in English. The only thing it loads is a web font, with a system fallback.
+The app is `kanban.html`: plain HTML, CSS and JavaScript, with no dependencies or build step. Translations are separate files, and the page works without them, in English. The only things it loads are two web fonts, with system fallbacks.
 
 - **Lossless parsing.** Every line of the file is kept in some block, so joining the blocks gives back the original text. Changing a card touches only its own lines; comments, loose text and line endings stay as they were.
 - **One path for changes.** Dragging, editing, typing Markdown and undoing all end in the same function, which updates the model, the board and the text together.

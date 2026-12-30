@@ -5,7 +5,7 @@
     <title>Kanban in Markdown</title>
     <meta
       name="claude:search"
-      content="Kanban board whose data lives in a Markdown file. Open a .md, drag cards between columns, edit and filter, and the file text updates both ways. Cards left in the same column yellow like old paper, at a configurable pace. Also: task board, plain-text kanban, todo.md."
+      content="Kanban board whose data lives in a Markdown file. Open a .md, drag cards between columns, edit and filter, and the file text updates both ways. Cards left in the same column change color, at a configurable pace. Also: task board, plain-text kanban, todo.md."
     />
     <!-- Same drawing as kanban.ico; shown on the tab and on the app window -->
     <link
@@ -15,7 +15,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap"
     />
     <script>
       // The chosen theme goes in before the first paint, so the page doesn't flash
@@ -29,20 +29,33 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: light-dark(#bfe3ee, #0d1c24);
-        --ink: light-dark(#13242e, #e6f1f4);
-        --land: light-dark(#fbfbf2, #1d323d);
-        --col: light-dark(#dcf0f4, #142831);
-        --soft: light-dark(#48606b, #a5bcc6);
-        --line: light-dark(#8fbccb, #36525f);
-        --brown: light-dark(#8c4412, #eda670);
-        --hot: light-dark(#b80c68, #ff7fbd);
+        --bg: light-dark(#ffffff, #0f1013);
+        --ink: light-dark(#111827, #eceef3);
+        --land: light-dark(#ffffff, #212329); /* cards, menus and dialogs */
+        --col: light-dark(#f3f4f6, #17181c);
+        --soft: light-dark(#4b5563, #a6abb8);
+        --line: light-dark(#d5d9e0, #363943);
+        --edge: light-dark(#e2e5ea, #2f323a); /* card border */
+        --track: light-dark(#eceef2, #15161a);
+        --raised: light-dark(#ffffff, #3a3d47);
+        --accent: light-dark(#4f46e5, #a8a3ff); /* text, focus and drop marks */
+        --fill: light-dark(#4f46e5, #5a51e6); /* behind white text */
+        --tag: light-dark(#3730a3, #c6c3ff);
+        --tagbg: light-dark(#eef0ff, #2f2e52);
+        --hot: light-dark(#a51d1d, #ff9d96); /* needs attention */
+        --hotbg: light-dark(#fee2e2, #4d2222);
+        --h: 36px; /* control height */
       }
       :root[data-theme='light'] {
         color-scheme: light;
       }
       :root[data-theme='dark'] {
         color-scheme: dark;
+      }
+      @media (pointer: coarse), (max-width: 600px) {
+        :root {
+          --h: 44px;
+        }
       }
       * {
         box-sizing: border-box;
@@ -57,12 +70,13 @@
         background: var(--bg);
         color: var(--ink);
         font:
-          16px/1.4 Overpass,
+          15px/1.45 Inter,
           system-ui,
           sans-serif;
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        scrollbar-color: var(--line) transparent;
       }
       button,
       input,
@@ -74,25 +88,43 @@
       button,
       input,
       select {
-        min-height: 44px;
-        border-radius: 6px;
+        min-height: var(--h);
+        border-radius: 8px;
         border: 1px solid var(--line);
         background: var(--land);
-        padding: 0 14px;
+        padding: 0 13px;
+      }
+      ::placeholder {
+        color: var(--soft);
+        opacity: 1;
+      }
+      ::selection {
+        background: color-mix(in srgb, var(--accent) 28%, transparent);
       }
       button {
         cursor: pointer;
-        font-weight: 600;
+        font-weight: 500;
       }
       button:hover {
-        border-color: var(--ink);
+        border-color: var(--soft);
+      }
+      /* The main action. On the first screen that is "Create board", so "Open .md" steps back */
+      body:not(:has(.hello)) #open,
+      button.go {
+        border-color: transparent;
+        background: var(--fill);
+        color: #fff;
+      }
+      body:not(:has(.hello)) #open:hover,
+      button.go:hover {
+        background: color-mix(in srgb, var(--fill) 86%, #000);
       }
       button:disabled {
         opacity: 0.45;
         cursor: default;
       }
       :focus-visible {
-        outline: 3px solid var(--hot);
+        outline: 2px solid var(--accent);
         outline-offset: 1px;
       }
       [hidden] {
@@ -111,48 +143,53 @@
   <body>
     <style>
       header {
-        padding: 14px 16px 10px;
+        padding: 12px 20px;
         display: flex;
         flex-wrap: wrap;
         gap: 8px 16px;
-        align-items: flex-start;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
       }
       h1 {
-        font-weight: 800;
-        font-size: clamp(24px, 3.4vw, 34px);
-        line-height: 1.05;
+        font-weight: 600;
+        font-size: 22px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
         margin: 0;
         overflow-wrap: anywhere;
       }
       .id {
-        flex: 1 1 260px;
+        flex: 1 1 320px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 14px;
       }
       #where {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 0 10px;
-        min-height: 40px;
+        gap: 4px 10px;
         margin: 0;
-        font-size: 15px;
+        font-size: 14px;
         color: var(--soft);
       }
       #fname {
         overflow-wrap: anywhere;
       }
       #state {
-        font-weight: 600;
+        font-weight: 500;
       }
       #state.hot {
         color: var(--hot);
-        font-weight: 800;
+        font-weight: 600;
       }
       #nob {
         color: inherit;
       }
       #link {
-        min-height: 36px;
-        padding: 0 12px;
+        min-height: calc(var(--h) - 6px);
+        padding: 0 10px;
         color: var(--ink);
       }
       .bar {
@@ -161,16 +198,15 @@
         gap: 8px;
       }
       #q {
-        width: 170px;
-        flex: 1 1 130px;
-        font-size: 16px;
+        width: 220px;
+        flex: 1 1 150px;
       }
       #tog {
-        min-width: 172px; /* fits both labels in every language, so toggling doesn't shift the toolbar */
+        min-width: 146px; /* fits both labels in every language, so toggling doesn't shift the toolbar */
       }
       #more svg {
-        width: 12px;
-        margin-left: 8px;
+        width: 11px;
+        margin-left: 7px;
       }
       #menu {
         position: fixed;
@@ -178,15 +214,16 @@
         margin: 0;
         padding: 6px;
         border: 1px solid var(--line);
-        border-radius: 10px;
+        border-radius: 12px;
         background: var(--land);
         color: var(--ink);
-        box-shadow: 0 6px 18px #0d1c2444;
+        box-shadow: 0 12px 32px #0b0c1033;
       }
       #menu button {
         display: block;
         width: 100%;
         border-color: transparent;
+        background: transparent;
         text-align: left;
       }
       #menu button:hover {
@@ -194,7 +231,7 @@
       }
       #menu fieldset {
         margin: 6px 0 0;
-        padding: 12px 15px;
+        padding: 12px 13px;
         border: 0;
         border-top: 1px solid var(--line);
       }
@@ -206,17 +243,17 @@
         width: 100%;
         margin-bottom: 8px;
         padding: 0;
-        font-weight: 600;
+        font-weight: 500;
       }
-      /* One choice out of a few: equal segments in a track, the chosen one filled */
+      /* One choice out of a few: equal segments in a track, the chosen one raised */
       .pick {
         clear: both;
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 4px;
-        padding: 4px;
-        border-radius: 8px;
-        background: var(--col);
+        gap: 3px;
+        padding: 3px;
+        border-radius: 9px;
+        background: var(--track);
       }
       #langs .pick {
         grid-template-columns: repeat(2, 1fr);
@@ -227,21 +264,24 @@
         align-items: center;
         justify-content: center;
         min-width: max-content;
-        min-height: 40px;
+        min-height: calc(var(--h) - 4px);
         padding: 0 14px;
-        border-radius: 5px;
+        border-radius: 6px;
         line-height: 1;
+        color: var(--soft);
         cursor: pointer;
       }
       .pick label:hover {
-        background: var(--land);
+        color: var(--ink);
       }
       .pick label:has(:checked) {
-        background: var(--ink);
-        color: var(--land);
+        background: var(--raised);
+        color: var(--ink);
+        font-weight: 500;
+        box-shadow: 0 1px 2px #0b0c1033;
       }
       .pick label:has(:focus-visible) {
-        outline: 3px solid var(--hot);
+        outline: 2px solid var(--accent);
         outline-offset: 1px;
       }
       .pick input {
@@ -253,51 +293,65 @@
         opacity: 0;
         cursor: pointer;
       }
+      /* Second line: tags on the left, what just happened on the right */
+      .sub {
+        flex: 0 0 100%;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 20px;
+      }
+      .sub:has(#tags[hidden]):has(#msg:empty) {
+        display: none;
+      }
       #tags {
-        flex-basis: 100%;
+        flex: 1 1 200px;
       }
       #tags summary {
         width: fit-content;
         max-width: 100%;
-        padding: 6px 4px;
+        padding: 4px;
         border-radius: 6px;
         cursor: pointer;
-        font-weight: 600;
+        font-weight: 500;
         overflow-wrap: anywhere;
       }
       #tags summary span {
-        color: var(--hot);
+        color: var(--accent);
       }
       #taglist {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 6px;
         max-height: 30vh;
         overflow: auto;
         padding: 6px 4px;
       }
       #taglist button {
-        min-height: 38px;
-        padding: 0 12px;
+        min-height: calc(var(--h) - 4px);
+        padding: 0 10px;
         overflow-wrap: anywhere;
       }
-      #taglist [data-tag] {
-        color: var(--brown);
-      }
       #taglist small {
-        font-size: 14px;
+        font-size: 13px;
+        font-weight: 400;
         color: var(--soft);
       }
-      #taglist [aria-pressed='true'],
+      #taglist [aria-pressed='true'] {
+        border-color: var(--accent);
+        background: var(--tagbg);
+        color: var(--tag);
+      }
       #taglist [aria-pressed='true'] small {
-        background: var(--ink);
-        color: var(--land);
+        color: inherit;
       }
       #msg {
-        flex-basis: 100%;
         margin: 0;
         font-size: 14px;
         color: var(--soft);
+      }
+      #msg:empty {
+        display: none;
       }
     </style>
     <header id="top">
@@ -338,11 +392,13 @@
         </div>
         <a class="btn" id="help" href="#help">Help</a>
       </div>
-      <details id="tags" hidden>
-        <summary>Tags<span id="tagsel"></span></summary>
-        <div id="taglist" role="group" aria-label="Filter by tag"></div>
-      </details>
-      <p id="msg" role="status"></p>
+      <div class="sub">
+        <details id="tags" hidden>
+          <summary>Tags<span id="tagsel"></span></summary>
+          <div id="taglist" role="group" aria-label="Filter by tag"></div>
+        </details>
+        <p id="msg" role="status"></p>
+      </div>
     </header>
 
     <style>
@@ -354,134 +410,108 @@
       }
       #board {
         display: flex;
-        gap: 12px;
+        gap: 14px;
         overflow: auto;
-        padding: 4px 16px 16px;
+        padding: 16px 20px 20px;
         align-items: flex-start;
       }
       .col {
-        flex: 1 0 210px;
-        max-width: 340px;
+        flex: 1 0 250px;
+        max-width: 380px;
         max-height: 100%;
         background: var(--col);
-        border-radius: 10px;
+        border-radius: 12px;
         display: flex;
         flex-direction: column;
       }
       .col h2 {
-        font-size: 18px;
-        font-weight: 800;
-        line-height: 1.2;
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
         margin: 0;
-        padding: 14px 14px 8px;
+        padding: 14px 16px 10px;
         display: flex;
+        align-items: baseline;
         justify-content: space-between;
         gap: 8px;
       }
       .col h2[draggable] {
         cursor: grab;
-        border-radius: 10px;
+        border-radius: 12px;
       }
       .col.drag {
         opacity: 0.4;
       }
       .col.ins {
-        box-shadow: -7px 0 0 -2px var(--hot);
+        box-shadow: -8px 0 0 -5px var(--accent);
       }
       .col.end {
-        box-shadow: 7px 0 0 -2px var(--hot);
+        box-shadow: 8px 0 0 -5px var(--accent);
       }
       .col h2 span {
-        font-weight: 600;
-        font-size: 15px;
+        font-weight: 500;
+        font-size: 14px;
+        letter-spacing: 0;
+        font-variant-numeric: tabular-nums;
         color: var(--soft);
         white-space: nowrap;
       }
       .col h2 .over {
         color: var(--hot);
-        font-weight: 800;
+        font-weight: 600;
       }
       .list {
         overflow-y: auto;
-        padding: 4px 10px;
+        padding: 3px 10px;
         display: grid;
         gap: 8px;
-        min-height: 56px;
+        min-height: 40px;
         align-content: start;
       }
       .list.end {
-        box-shadow: inset 0 -3px var(--hot);
+        box-shadow: inset 0 -2px var(--accent);
       }
       .card {
         background: var(--land);
-        border-radius: 7px;
-        padding: 11px 12px;
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        padding: 11px 13px 12px;
         cursor: grab;
-        box-shadow: 0 1px 2px #0d1c2433;
+        box-shadow: 0 1px 2px #0b0c100f;
       }
-      .old {
-        position: relative;
-        background: var(--paper);
-      }
-      .old::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: inherit;
-        pointer-events: none;
-        box-shadow: inset 0 0 var(--burn) light-dark(#7a4a1255, #0009);
-      }
+      /* Days in the same column: the card warms up a little at each stage */
       .o1 {
-        --burn: 10px;
-        --paper: light-dark(#f8efd2, #2f3631);
+        --land: light-dark(#fffaeb, #29251b);
+        --edge: light-dark(#f0e0b4, #463d25);
+        --chip: light-dark(#fdeab3, #4a3c14);
+        --chipink: light-dark(#6f3f06, #f7d27a);
       }
       .o2 {
-        --burn: 18px;
-        --brown: light-dark(#78380c, #f0b47e);
-        --soft: light-dark(#55503f, #bdb7a2);
-        --paper:
-          radial-gradient(circle at 88% 18%, light-dark(#d9b36a66, #0003) 0 12%, transparent 34%),
-          light-dark(#f0deb0, #3b3626);
+        --land: light-dark(#fff1dc, #32261a);
+        --edge: light-dark(#f2cf9f, #573e22);
+        --chip: light-dark(#ffd9a3, #5a3710);
+        --chipink: light-dark(#7a3205, #ffc182);
       }
       .o3 {
-        --burn: 28px;
-        --brown: light-dark(#682d06, #f3bd8b);
-        --soft: light-dark(#4d4027, #cbbd9d);
-        --hot: light-dark(#94004e, #ff9acb);
-        border-radius: 3px 0 6px 2px;
-        --paper:
-          linear-gradient(
-            225deg,
-            var(--col) 11px,
-            light-dark(#a87b3a, #1d160b) 12px 13px,
-            light-dark(#c99f5c, #5c4826) 20px,
-            transparent 21px
-          ),
-          radial-gradient(
-            circle at 82% 78%,
-            transparent 0 21px,
-            light-dark(#a8713044, #0004) 22px 24px,
-            transparent 26px
-          ),
-          radial-gradient(ellipse at 8% 95%, light-dark(#b7803a66, #0005), transparent 45%),
-          light-dark(#e6cb95, #47391f);
-      }
-      .o3 h3 {
-        padding-right: 12px;
+        --land: light-dark(#ffe8e0, #3a221e);
+        --edge: light-dark(#f3bfae, #663529);
+        --chip: light-dark(#ffcbbb, #692618);
+        --chipink: light-dark(#8c1d12, #ffb8a6);
       }
       .card:hover {
-        box-shadow: 0 3px 9px #0d1c2444;
+        border-color: var(--soft);
       }
       .card.ins {
-        box-shadow: 0 -5px 0 -1px var(--hot);
+        box-shadow: 0 -6px 0 -4px var(--accent);
       }
       .card.drag {
         opacity: 0.4;
       }
       .card h3 {
-        font-size: 16px;
-        font-weight: 600;
-        line-height: 1.25;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.35;
         margin: 0;
         overflow-wrap: anywhere;
       }
@@ -490,7 +520,7 @@
         color: var(--soft);
       }
       .card p {
-        margin: 5px 0 0;
+        margin: 4px 0 0;
         font-size: 14px;
         color: var(--soft);
         overflow-wrap: anywhere;
@@ -499,67 +529,183 @@
         display: flex;
         gap: 8px;
         font-size: 14px;
-        padding: 5px 0;
+        padding: 4px 0;
         align-items: start;
         cursor: pointer;
         overflow-wrap: anywhere;
       }
+      .card p + label,
+      .card h3 + label {
+        margin-top: 4px;
+      }
       .card input {
         min-height: 0;
-        width: 17px;
-        height: 17px;
-        margin: 1px 0 0;
+        width: 16px;
+        height: 16px;
+        margin: 2px 0 0;
         flex: none;
-        accent-color: var(--hot);
+        accent-color: var(--fill);
       }
       .meta {
         display: flex;
         flex-wrap: wrap;
-        gap: 3px 10px;
-        font-size: 14px;
-        margin-top: 7px;
-      }
-      .meta b {
-        font-weight: 600;
-        color: var(--brown);
+        align-items: center;
+        gap: 5px 8px;
+        font-size: 13px;
+        line-height: 1.3;
+        margin-top: 9px;
+        color: var(--soft);
       }
       .meta .hot {
         color: var(--hot);
-        font-weight: 800;
+        font-weight: 600;
+      }
+      .meta :is(b, .late, .age) {
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .meta b {
+        background: var(--tagbg);
+        color: var(--tag);
+      }
+      .meta .age {
+        background: var(--chip);
+        color: var(--chipink);
+      }
+      .meta .late {
+        background: var(--hotbg);
+        color: var(--hot);
+      }
+      /* A card being written: its own Markdown, colored by the layer under the text */
+      .card.edit {
+        padding: 0;
+        cursor: auto;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+      .pad {
+        display: grid;
+        line-height: 1.55;
+      }
+      .pad > * {
+        grid-area: 1/1;
+        margin: 0;
+        padding: 12px 13px 8px;
+        border: 0;
+        font: inherit;
+        letter-spacing: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: normal;
+      }
+      .pad textarea {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        color: transparent;
+        caret-color: var(--ink);
+        resize: none;
+        overflow: hidden;
+        outline: 0; /* the card's own border shows the focus */
+      }
+      .pad .m {
+        color: var(--accent);
+      }
+      .edit .do {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px 10px;
+      }
+      .edit .do p {
+        flex-basis: 100%;
+        margin: 0 3px 2px;
+        color: var(--ink);
+      }
+      .edit button {
+        min-height: calc(var(--h) - 4px);
+        padding: 0 10px;
+        font-size: 14px;
+      }
+      .edit .plain {
+        border-color: transparent;
+        background: transparent;
+      }
+      .edit .plain:hover {
+        background: var(--col);
+      }
+      .edit .bin {
+        display: grid;
+        place-items: center;
+        width: calc(var(--h) - 4px);
+        margin-left: auto;
+        padding: 0;
+        color: var(--hot);
+      }
+      .bin svg {
+        width: 16px;
+      }
+      .col form,
+      #newcol {
+        position: relative;
       }
       .col form {
-        padding: 8px 10px 10px;
+        padding: 6px 10px 10px;
       }
-      .col form input {
-        width: 100%;
-        background: transparent;
-        font-size: 16px;
+      .add {
+        position: absolute;
+        top: 50%;
+        left: 12px;
+        width: 12px;
+        margin-top: -6px;
+        color: var(--soft);
+        pointer-events: none;
       }
-      #newcol {
-        flex: 0 0 200px;
+      .col .add {
+        left: 23px;
+        margin-top: -8px;
       }
+      .col form input,
       #newcol input {
         width: 100%;
+        padding-left: 34px;
+        border-color: transparent;
         background: transparent;
-        font-size: 16px;
+      }
+      :is(.col form, #newcol) input:hover {
+        border-color: var(--line);
+      }
+      :is(.col form, #newcol) input:focus {
+        background: var(--land);
+        border-color: var(--line);
+      }
+      #newcol {
+        flex: 0 0 190px;
+        padding-top: 4px;
       }
       #board > p {
         max-width: 46ch;
       }
       .hello {
-        max-width: 620px;
-        margin: 4vh auto 0;
+        max-width: 640px;
+        margin: 6vh auto 0;
       }
       .hello h2 {
-        margin: 0 0 8px;
-        font-size: 24px;
-        font-weight: 800;
+        margin: 0 0 10px;
+        font-size: 28px;
+        font-weight: 600;
         line-height: 1.2;
+        letter-spacing: -0.025em;
         text-wrap: balance;
       }
       .hello p {
-        margin: 0 0 16px;
+        margin: 0 0 20px;
         max-width: 60ch;
+        font-size: 16px;
+        color: var(--soft);
       }
       .hello .do {
         display: flex;
@@ -567,16 +713,13 @@
         gap: 8px;
         margin: 24px 0 16px;
       }
-      .hello .go {
-        background: var(--ink);
-        color: var(--land);
-      }
       /* The example must never end up in the user's own file */
       .linked [data-do='demo'] {
         display: none;
       }
       .hello .copy {
-        font-weight: 600;
+        font-weight: 500;
+        color: var(--ink);
       }
       body:not(.copies) .copy {
         display: none;
@@ -593,47 +736,27 @@
         grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
         gap: 12px;
         align-items: center;
-      }
-      .demo > * {
-        border-radius: 7px;
-        padding: 12px 14px;
+        padding: 14px;
+        border-radius: 12px;
+        background: var(--col);
       }
       .demo pre {
         margin: 0;
-        background: var(--col);
+        padding: 4px 6px;
         white-space: pre-wrap;
         line-height: 1.6;
       }
       .demo pre code {
         font-size: 14px;
       }
-      .demo div {
-        background: var(--land);
-        box-shadow: 0 1px 2px #0d1c2433;
-      }
-      .demo strong {
-        display: block;
-        font-weight: 600;
-      }
-      .demo div span {
-        display: flex;
-        gap: 10px;
-        margin-top: 7px;
-        font-size: 14px;
-      }
-      .demo b {
-        font-weight: 600;
-        color: var(--brown);
-      }
-      .demo i {
-        font-style: normal;
-        font-weight: 800;
-        color: var(--hot);
+      .demo .card {
+        cursor: default;
       }
     </style>
     <style>
       #src {
-        background: var(--land);
+        border-left: 1px solid var(--line);
+        background: var(--bg);
         display: flex;
         flex-direction: column;
         min-height: 0;
@@ -642,8 +765,8 @@
         display: none;
       }
       #src h2 {
-        font-size: 16px;
-        font-weight: 800;
+        font-size: 15px;
+        font-weight: 600;
         margin: 0;
         padding: 12px 16px 8px;
       }
@@ -662,7 +785,7 @@
         display: grid;
         min-height: 100%;
         font:
-          14px/1.6 'Overpass Mono',
+          13px/1.65 'JetBrains Mono',
           ui-monospace,
           monospace;
       }
@@ -690,10 +813,10 @@
         outline-offset: -3px;
       }
       #hl .h {
-        color: var(--hot);
+        font-weight: 600;
       }
       #hl .m {
-        color: var(--brown);
+        color: var(--accent);
       }
       #hl .d {
         color: var(--soft);
@@ -704,7 +827,7 @@
       @keyframes f {
         0%,
         40% {
-          background: color-mix(in srgb, var(--hot) 28%, transparent);
+          background: color-mix(in srgb, var(--accent) 28%, transparent);
         }
       }
       #src details {
@@ -723,7 +846,7 @@
       }
       code {
         font-variant-ligatures: none; /* otherwise --> turns into an arrow */
-        font-family: 'Overpass Mono', monospace;
+        font-family: 'JetBrains Mono', monospace;
         overflow-wrap: anywhere;
       }
       main.two {
@@ -735,8 +858,22 @@
         }
       }
       @media (max-width: 600px) {
-        #ed {
+        /* below 16px, phones zoom in on a focused field */
+        #ed,
+        .pad,
+        dialog[id] textarea,
+        input {
           font-size: 16px;
+        }
+        header {
+          padding: 12px 16px;
+        }
+        #board {
+          padding: 12px 16px 16px;
+        }
+        #src {
+          border-left: 0;
+          border-top: 1px solid var(--line);
         }
         .col {
           flex-basis: 82vw;
@@ -781,21 +918,22 @@
       a.btn {
         display: inline-flex;
         align-items: center;
-        min-height: 44px;
-        padding: 0 14px;
+        min-height: var(--h);
+        padding: 0 13px;
         border: 1px solid var(--line);
-        border-radius: 6px;
+        border-radius: 8px;
         background: var(--land);
         color: inherit;
-        font-weight: 600;
+        font-weight: 500;
         text-decoration: none;
       }
       a.btn:hover {
-        border-color: var(--ink);
+        border-color: var(--soft);
       }
       a.btn[aria-current] {
-        background: var(--ink);
-        color: var(--land);
+        border-color: var(--accent);
+        background: var(--tagbg);
+        color: var(--tag);
       }
       #page {
         flex: 1;
@@ -807,7 +945,7 @@
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        padding: 14px 16px;
+        padding: 12px 20px;
         border-bottom: 1px solid var(--line);
       }
       #page nav :first-child {
@@ -816,16 +954,19 @@
       #page article {
         flex: 1;
         overflow: auto;
-        background: var(--land);
         padding: 32px max(16px, calc(50% - 380px)) 64px;
         line-height: 1.55;
+      }
+      #page h1 {
+        font-size: 30px;
       }
       #page h1:focus {
         outline: none;
       }
       #page h2 {
-        font-size: 21px;
-        font-weight: 800;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
         line-height: 1.2;
         margin: 36px 0 10px;
       }
@@ -845,11 +986,11 @@
         margin-bottom: 6px;
       }
       #page a:not(.btn) {
-        color: var(--hot);
+        color: var(--accent);
       }
       #page code {
         font-size: 0.9em;
-        color: var(--brown);
+        color: var(--tag);
       }
       #page pre {
         margin: 0 0 16px;
@@ -1009,13 +1150,13 @@
 
         <h2>Aging</h2>
         <p>
-          A card that stays in the same column gradually looks like old paper. The default is 7, 14
-          and 30 days. Done cards don't age.
+          A card that stays in the same column shows how many days it has been there and turns
+          yellow, orange and then red. The default is 7, 14 and 30 days. Done cards don't age.
         </p>
         <div class="stages">
-          <div><span class="old o1 sw"></span>Yellowed</div>
-          <div><span class="old o2 sw"></span>Stained</div>
-          <div><span class="old o3 sw"></span>Worn</div>
+          <div><span class="o1 sw"></span>Yellow</div>
+          <div><span class="o2 sw"></span>Orange</div>
+          <div><span class="o3 sw"></span>Red</div>
         </div>
         <p>
           Change the days in “More”, “Aging”, or write
@@ -1027,9 +1168,13 @@
         <ul>
           <li>
             <strong>Move:</strong> drag the card, or press Alt + arrows with it focused. On a phone,
-            open the card and change its column.
+            open the card, tap “All fields” and change its column.
           </li>
-          <li><strong>Edit or delete:</strong> click the card, or press Enter with it focused.</li>
+          <li>
+            <strong>Edit or delete:</strong> click the card, or press Enter with it focused, and
+            write its Markdown right there. Clicking outside saves; so does Ctrl+Enter. “All fields”
+            opens a form with dates, priority and column.
+          </li>
           <li>
             <strong>Create:</strong> type in “New card”, at the foot of the column. The card goes to
             the top. Tags, priority and due date work there too.
@@ -1049,7 +1194,7 @@
         <p>
           <strong>Use Chrome or Edge on a computer.</strong> There, open the file with “Open .md”
           and allow saving. From then on, every change saves automatically. The file name and its
-          state are below the title.
+          state are beside the title.
         </p>
         <ul>
           <li>
@@ -1102,8 +1247,8 @@
         <h2>Your data</h2>
         <p>
           Board content isn't sent anywhere. It stays in your file, with a draft kept in this
-          browser. The only thing the page loads from the internet is the Overpass font, from Google
-          Fonts; offline, it uses a system font.
+          browser. The page loads only two things from the internet, the Inter and JetBrains Mono
+          fonts, from Google Fonts; offline, it uses system fonts.
         </p>
 
         <h2>Getting started</h2>
@@ -1115,40 +1260,42 @@
       dialog {
         background: var(--land);
         color: var(--ink);
-        border: 0;
-        border-radius: 12px;
-        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: 0 24px 64px #0b0c1040;
         width: min(560px, calc(100vw - 24px));
         max-height: 92vh;
         overflow: auto;
       }
       dialog::backdrop {
-        background: #0d1c2499;
+        background: #0b0c1080;
       }
       dialog h2 {
         margin: 0 0 12px;
-        font-size: 22px;
-        font-weight: 800;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
       }
       dialog label {
         display: block;
         font-size: 14px;
-        font-weight: 600;
-        margin-bottom: 12px;
+        font-weight: 500;
+        margin-bottom: 14px;
       }
       dialog :is(input, select, textarea) {
         width: 100%;
-        margin-top: 4px;
-        font-size: 16px;
+        margin-top: 5px;
         font-weight: 400;
-        background: var(--col);
       }
       dialog textarea {
         border: 1px solid var(--line);
-        border-radius: 6px;
-        padding: 10px;
+        border-radius: 8px;
+        background: var(--land);
+        padding: 10px 13px;
         min-height: 130px;
-        font-family: 'Overpass Mono', monospace;
+        font-size: 14px;
+        font-family: 'JetBrains Mono', monospace;
         resize: vertical;
       }
       .g {
@@ -1176,10 +1323,6 @@
         font-size: 14px;
         color: var(--hot);
       }
-      #ok {
-        background: var(--ink);
-        color: var(--land);
-      }
     </style>
     <dialog id="dlg" aria-labelledby="dh">
       <form id="f">
@@ -1206,7 +1349,7 @@
         <label>Description and subtasks (Markdown)<textarea id="fb"></textarea></label>
         <div class="a" id="acts">
           <button type="button" id="del">Delete</button><button type="button" id="no">Cancel</button
-          ><button id="ok">Save</button>
+          ><button id="ok" class="go">Save</button>
         </div>
         <div class="a" id="ask" hidden>
           <p id="askt">Discard the changes to this card?</p>
@@ -1234,7 +1377,7 @@
         height: 20px;
         min-height: 0;
         margin: 0;
-        accent-color: var(--hot);
+        accent-color: var(--fill);
       }
       #ag fieldset {
         border: 0;
@@ -1251,18 +1394,15 @@
         margin: 0;
       }
       .sw {
-        --col: var(--land);
         display: block;
-        height: 72px;
-        border-radius: 7px;
+        height: 44px;
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        background: var(--land);
         margin-bottom: 8px;
       }
       #ag .a :first-child {
         color: inherit;
-      }
-      #ag button.go {
-        background: var(--ink);
-        color: var(--land);
       }
     </style>
     <dialog id="agd" aria-labelledby="ah">
@@ -1275,7 +1415,7 @@
         <label class="on"><input type="checkbox" id="aon" />Age cards that stay put</label>
         <fieldset id="af">
           <label
-            ><span class="old o1 sw"></span>Yellowed<input
+            ><span class="o1 sw"></span>Yellow<input
               id="a0"
               type="number"
               min="1"
@@ -1285,7 +1425,7 @@
               inputmode="numeric"
           /></label>
           <label
-            ><span class="old o2 sw"></span>Stained<input
+            ><span class="o2 sw"></span>Orange<input
               id="a1"
               type="number"
               min="1"
@@ -1295,7 +1435,7 @@
               inputmode="numeric"
           /></label>
           <label
-            ><span class="old o3 sw"></span>Worn<input
+            ><span class="o3 sw"></span>Red<input
               id="a2"
               type="number"
               min="1"
@@ -1559,6 +1699,7 @@
 
         // Reorders columns; without `before`, the column goes to the end.
         function moveCol(col, before) {
+          absorb();
           const order = model.cols.filter((c) => c !== col);
           order.splice(before ? order.indexOf(before) : order.length, 0, col);
           if (order.every((c, i) => c === model.cols[i])) return;
@@ -1645,6 +1786,7 @@
           if (dirty && linked) schedule();
         }
         function commit(card) {
+          absorb();
           let from = -1,
             to = -1;
           if (card) {
@@ -1704,13 +1846,15 @@
             r.prio &&
               `<span class="${r.prio === 'high' ? 'hot' : ''}">${tr(r.prio[0].toUpperCase() + r.prio.slice(1) + ' priority')}</span>`,
             r.due &&
-              `<span class="${late ? 'hot' : ''}">${tr(late ? 'Overdue: {0}' : 'Due {0}', day(r.due))}</span>`,
-            age && `<span>${tr(n > 1 ? '{0} days in column' : '{0} day in column', n)}</span>`,
+              `<span class="${late ? 'late' : ''}">${tr(late ? 'Overdue: {0}' : 'Due {0}', day(r.due))}</span>`,
+            age &&
+              `<span class="age" title="${tr(n > 1 ? '{0} days in column' : '{0} day in column', n)}">` +
+                `${tr(n > 1 ? '{0} days' : '{0} day', n)}</span>`,
             ...r.tags.map((t) => `<b>#${esc(t)}</b>`),
           ]
             .filter(Boolean)
             .join('');
-          const cls = `card${r.done ? ' ok' : ''}${age ? ' old o' + age : ''}`;
+          const cls = `card${r.done ? ' ok' : ''}${age ? ' o' + age : ''}`;
           return (
             `<article class="${cls}" draggable="true" tabindex="0" data-c="${ci}" data-i="${i}">` +
             `<h3>${inline(r.title) || tr('Untitled')}</h3>` +
@@ -1758,9 +1902,9 @@
         // First screen, when the board is empty
         const hello = () =>
           `<section class="hello"><h2>${tr('Your Kanban board in a text file')}</h2>` +
-          `<p>${tr('Move a card and the file changes. Edit the file and the board changes. Cards that stay put age like paper, so you notice what was left behind.')}</p>` +
+          `<p>${tr('Move a card and the file changes. Edit the file and the board changes. Cards that stay put change color, so you notice what was left behind.')}</p>` +
           `<div class="demo" aria-hidden="true"><pre><code>- [ ] ${tr('Renew my passport')} #${tr('home')} !high</code></pre>` +
-          `<div><strong>${tr('Renew my passport')}</strong><span><i>${tr('High priority')}</i><b>#${tr('home')}</b></span></div></div>` +
+          `<div class="card"><h3>${tr('Renew my passport')}</h3><div class="meta"><span class="hot">${tr('High priority')}</span><b>#${tr('home')}</b></div></div></div>` +
           `<div class="do"><button class="go" data-do="new">${tr('Create board')}</button>` +
           `<button data-do="open">${tr('Open .md')}</button><button data-do="demo">${tr('See an example')}</button></div>` +
           `<p class="copy">${tr("This browser can't save straight to the file. For autosave, open this page in Chrome or Edge.")}</p>` +
@@ -1819,6 +1963,13 @@
             box ? box.focus(opt) : focusAt(c, i, opt);
           };
         }
+        const icon = (cls, d) =>
+          `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const PLUS = icon('add', 'M8 2v12M2 8h12'),
+          BIN = icon(
+            '',
+            'M2.5 4.5h11M6 4.500V2.500h4v2M4 4.500l.6 9h6.800l.6-9M6.700 7v4M9.300 7v4',
+          );
         function draw() {
           const refocus = holdFocus();
           drawTags();
@@ -1847,29 +1998,30 @@
                   `<h2 draggable="true" tabindex="0" title="${tr('Drag or press Alt + arrows to reorder')}">${esc(h.name)}` +
                   `<span class="${over ? 'over' : ''}"${over ? ` title="${tr('Over the limit')}"` : ''}>${count}</span></h2>` +
                   `<div class="list">${shown}</div>` +
-                  `<form data-add="${ci}"><input id="add-${ci}" placeholder="${tr('New card')}" ` +
+                  `<form data-add="${ci}">${PLUS}<input id="add-${ci}" placeholder="${tr('New card')}" ` +
                   `aria-label="${tr('New card in {0}', esc(h.name))}" autocomplete="off"></form>` +
                   '</section>'
                 );
               })
               .join('') +
-            `<form id="newcol"><input id="colname" placeholder="${tr('New column')}" ` +
+            `<form id="newcol">${PLUS}<input id="colname" placeholder="${tr('New column')}" ` +
             `aria-label="${tr('New column')}" autocomplete="off"></form>`;
           if (!text.trim()) $('board').innerHTML = hello();
           document.querySelectorAll('.list').forEach((e, i) => (e.scrollTop = pos[i] || 0));
           refocus();
         }
+        // Colors the tags, priority and dates of a line
+        const tint = (l) =>
+          esc(l).replace(
+            /(^|\s)((?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
+            '$1<span class="m">$2</span>',
+          );
         function paint(from = -1, to = -1) {
           $('hl').innerHTML = text
             .split('\n')
             .map((l, i) => {
               const h = /^#{1,2}\s/.test(l) ? 'h' : /^\s+\S/.test(l) ? 'd' : '';
-              const s = h
-                ? esc(l)
-                : esc(l).replace(
-                    /(^|\s)((?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
-                    '$1<span class="m">$2</span>',
-                  );
+              const s = h ? esc(l) : tint(l);
               return `<div class="${h}${i >= from && i < to ? ' new' : ''}">${s || '<br>'}</div>`;
             })
             .join('');
@@ -1915,7 +2067,7 @@
             return;
           }
           const c = e.target.closest?.('.card');
-          if (!c) return;
+          if (!c?.draggable) return; // not a card, or the one being written
           drag = get(c);
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', drag.lines.join('\n'));
@@ -1976,7 +2128,7 @@
           const act = e.target.closest('[data-do]')?.dataset.do;
           if (act) return begin(act);
           const c = e.target.closest('.card');
-          if (c) edit(get(c));
+          if (c && !c.matches('.edit')) openCard(+c.dataset.c, +c.dataset.i);
         });
         B.addEventListener('keydown', (e) => {
           if (e.target.matches('.col h2')) {
@@ -1995,7 +2147,7 @@
             i = +e.target.dataset.i;
           if (e.key === 'Enter') {
             e.preventDefault();
-            return edit(k);
+            return openCard(ci, i);
           }
           if (!e.altKey || !e.key.startsWith('Arrow')) return;
           e.preventDefault();
@@ -2026,6 +2178,7 @@
             $('add-' + a).focus();
             if (!shows(k)) say(tr('Card created, but the current filter hides it.'));
           } else {
+            absorb();
             const l = flat(model);
             while (l.length && !l.at(-1).trim()) l.pop();
             set([...l, ...(l.length ? [''] : []), '## ' + v, ''].join('\n'));
@@ -2052,6 +2205,162 @@
           );
           $('add-0').focus();
         }
+        // ---------- Writing a card in place. The text goes back to the card on a click outside,
+        // on "Save", or together with any other change to the board (absorb, called by commit).
+        let writing = null, // {card, was, c, i}: the card open on the board
+          press = false; // a mouse button or finger is down
+        const FENCE = /^\s*(```|~~~)/;
+        function openCard(c, i) {
+          const card = cards(model.cols[c])[i],
+            el = B.querySelector(`.card[data-c="${c}"][data-i="${i}"]`);
+          if (!card || !el) return;
+          writing = { card, was: card.lines.join('\n'), c, i };
+          el.outerHTML =
+            `<article class="card edit" data-c="${c}" data-i="${i}"><div class="pad"><div aria-hidden="true"></div>` +
+            `<textarea id="cardmd" spellcheck="false" aria-label="${tr('Card Markdown')}"></textarea></div>` +
+            `<div class="do"><button class="go" data-w="save" title="Ctrl+Enter">${tr('Save')}</button>` +
+            `<button class="plain" data-w="leave" title="Esc">${tr('Cancel')}</button>` +
+            `<button class="plain" data-w="fields">${tr('All fields')}</button>` +
+            `<button class="plain bin" data-w="del" title="${tr('Delete')}" aria-label="${tr('Delete')}">${BIN}</button></div>` +
+            `<div class="do" hidden><p id="cardask">${tr('Discard the changes to this card?')}</p>` +
+            `<button data-w="drop">${tr('Discard')}</button>` +
+            `<button data-w="keep" aria-describedby="cardask">${tr('Keep editing')}</button></div></article>`;
+          const e = $('cardmd'),
+            title = info(card).title;
+          e.value = writing.was;
+          tintCard();
+          const end = title ? card.lines[0].indexOf(title) + title.length : card.lines[0].length;
+          e.focus({ preventScroll: true });
+          e.setSelectionRange(end, end); // ready to go on with the title
+          e.closest('.card').scrollIntoView({ block: 'nearest' });
+        }
+        const tintCard = () =>
+          ($('cardmd').previousElementSibling.innerHTML = $('cardmd')
+            .value.split('\n')
+            .map((l) => `<div>${tint(l) || '<br>'}</div>`)
+            .join(''));
+        // What was typed, as the lines of one card: nothing in it can become another card or column
+        function cardLines(v, card) {
+          const l = v.trim().split('\n'),
+            count = (a) => a.filter((s) => FENCE.test(s)).length % 2;
+          if (!CARD.test(l[0])) l[0] = '- [ ] ' + l[0];
+          for (let i = 1; i < l.length; i++)
+            l[i] = !l[i].trim() ? '' : /^\s/.test(l[i]) ? l[i] : '  ' + l[i];
+          if (count(l) && !count(card.lines))
+            l.push('  ' + FENCE.exec(l.findLast((s) => FENCE.test(s)))[1]);
+          return l;
+        }
+        // Puts the text being written into its card and closes it; true if the card changed
+        function absorb() {
+          const w = writing;
+          if (!w) return false;
+          writing = null;
+          const v = $('cardmd').value;
+          if (v === w.was || !v.trim()) return false;
+          w.card.lines = cardLines(v, w.card);
+          const r = info(w.card);
+          if (r.title && !r.since && !r.done && !DONE.test(colInfo(model.cols[w.c]).name))
+            w.card.lines[0] = stamp(w.card.lines[0]);
+          return true;
+        }
+        function saveCard() {
+          const { card, c, i } = writing,
+            empty = !$('cardmd').value.trim();
+          if (absorb()) commit(card);
+          else {
+            draw();
+            sync(); // the file may have changed outside in the meantime
+          }
+          if (empty)
+            say(tr('A card needs some text, so it stays as it was. To remove it, use Delete.'));
+          return [c, i];
+        }
+        function askCard(on) {
+          const [acts, ask] = $('cardmd').closest('.card').querySelectorAll('.do');
+          acts.hidden = on;
+          ask.hidden = !on;
+          on ? ask.querySelector('[data-w="keep"]').focus() : $('cardmd').focus();
+        }
+        const ACTS = {
+          save: () => focusAt(...saveCard()),
+          leave() {
+            const asking = $('cardmd').closest('.card').querySelector('.do').hidden;
+            if (asking) return askCard(false);
+            if ($('cardmd').value !== writing.was) return askCard(true);
+            ACTS.drop();
+          },
+          keep: () => askCard(false),
+          drop() {
+            const { c, i } = writing;
+            writing = null;
+            draw();
+            focusAt(c, i);
+            sync();
+          },
+          fields() {
+            const [c, i] = saveCard();
+            focusAt(c, i);
+            edit(cards(model.cols[c])[i]);
+          },
+          del() {
+            const { card } = writing;
+            writing = null;
+            remove(card);
+          },
+        };
+        B.addEventListener('click', (e) => {
+          const act = e.target.closest('[data-w]')?.dataset.w;
+          if (act && writing) ACTS[act]();
+        });
+        B.addEventListener('input', (e) => e.target.id === 'cardmd' && tintCard());
+        B.addEventListener('keydown', (e) => {
+          if (!writing || !e.target.closest('.edit') || e.isComposing) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            return ACTS.leave();
+          }
+          if (e.key !== 'Enter' || e.target.id !== 'cardmd' || e.shiftKey || e.altKey) return;
+          if (e.ctrlKey || e.metaKey) {
+            e.preventDefault();
+            return ACTS.save();
+          }
+          // A new line stays inside the card, and goes on with the subtasks
+          const t = e.target,
+            at = t.selectionStart,
+            from = t.value.lastIndexOf('\n', at - 1) + 1,
+            line = t.value.slice(from, at),
+            sub = /^(\s+[-*+] +)\[[ xX]\] *(.*)$/.exec(line);
+          if (!at) return;
+          e.preventDefault();
+          let add = '\n' + (from ? /^\s*/.exec(line)[0] || '  ' : '  ');
+          if (sub && sub[2]) add = `\n${sub[1]}[ ] `;
+          else if (sub) {
+            t.setSelectionRange(from, t.selectionEnd); // Enter on an empty subtask ends the list
+            add = '  ';
+          }
+          // execCommand keeps the field's own undo
+          if (!document.execCommand('insertText', false, add)) {
+            t.setRangeText(add, t.selectionStart, t.selectionEnd, 'end');
+            tintCard();
+          }
+        });
+        addEventListener('pointerdown', () => (press = true), true);
+        for (const type of ['pointerup', 'pointercancel', 'dragend'])
+          addEventListener(type, () => (press = false), true);
+        // Before the click reaches its target. A subtask saves both changes at once, in commit.
+        addEventListener(
+          'click',
+          (e) => {
+            if (writing && !e.target.closest?.('.edit, .card label')) saveCard();
+          },
+          true,
+        );
+        // Leaving with the keyboard; with the mouse, redrawing before the click would lose it
+        addEventListener('focusin', (e) => {
+          if (writing && !press && !e.target.closest?.('.edit')) saveCard();
+        });
+        addEventListener('pagehide', () => writing && saveCard());
+
         const FIELDS = ['ft', 'fc', 'fp', 'fg', 'fd', 'fs', 'fb'],
           form = () => FIELDS.map((i) => $(i).value).join('\0');
         let clean = '', // the modal's fields as they were opened
@@ -2119,14 +2428,17 @@
           e.preventDefault();
           leave();
         });
-        $('del').onclick = () => {
-          const ci = model.cols.findIndex((c) => c.items.includes(cur)),
-            i = cards(model.cols[ci]).indexOf(cur);
-          for (const c of model.cols) c.items = c.items.filter((i) => i !== cur);
-          $('dlg').close();
+        function remove(k) {
+          const ci = model.cols.findIndex((c) => c.items.includes(k)),
+            i = cards(model.cols[ci]).indexOf(k);
+          for (const c of model.cols) c.items = c.items.filter((i) => i !== k);
           commit();
           focusAt(ci, i);
           say(tr('Card deleted. Use Undo to bring it back.'));
+        }
+        $('del').onclick = () => {
+          $('dlg').close();
+          remove(cur);
         };
         $('f').onsubmit = (e) => {
           e.preventDefault();
@@ -2261,7 +2573,7 @@
         // ---------- File
         // The .md on disk is the truth. The draft holds what hasn't reached it yet, and nothing is
         // written over a change made outside the board without asking.
-        const busy = () => drag || document.querySelector('dialog[open]');
+        const busy = () => drag || writing || document.querySelector('dialog[open]');
         const enqueue = (job) => (queue = queue.then(job).catch(failed)); // one operation at a time
         const sync = () => enqueue(syncNow);
         function schedule() {
