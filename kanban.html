@@ -1,0 +1,1596 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kanban in Markdown</title>
+    <meta
+      name="claude:search"
+      content="Kanban board whose data lives in a Markdown file. Open a .md, drag cards between columns, edit and filter, and the file text updates both ways. Cards left in the same column yellow like old paper, at a configurable pace. Also: task board, plain-text kanban, todo.md."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#bfe3ee, #0d1c24);
+        --ink: light-dark(#13242e, #e6f1f4);
+        --land: light-dark(#fbfbf2, #1d323d);
+        --col: light-dark(#dcf0f4, #142831);
+        --soft: light-dark(#48606b, #a5bcc6);
+        --line: light-dark(#8fbccb, #36525f);
+        --brown: light-dark(#8c4412, #eda670);
+        --hot: light-dark(#b80c68, #ff7fbd);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.4 Overpass,
+          system-ui,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      input,
+      select {
+        min-height: 44px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--land);
+        padding: 0 14px;
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover {
+        border-color: var(--ink);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid var(--hot);
+        outline-offset: 1px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      header {
+        padding: 14px 16px 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+      }
+      h1 {
+        font-weight: 800;
+        font-size: clamp(24px, 3.4vw, 34px);
+        line-height: 1.05;
+        margin: 0;
+        flex: 1 1 260px;
+      }
+      h1 + div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #q {
+        width: 170px;
+        flex: 1 1 130px;
+        font-size: 16px;
+      }
+      #msg {
+        flex-basis: 100%;
+        margin: 0;
+        font-size: 14px;
+        color: var(--soft);
+      }
+    </style>
+    <header>
+      <h1 id="title"></h1>
+      <div>
+        <input id="q" type="search" placeholder="Filter cards" aria-label="Filter cards" />
+        <button id="undo" disabled>Undo</button>
+        <button id="open">Open .md</button
+        ><input id="file" type="file" accept=".md,.markdown,.txt" hidden />
+        <button id="link" hidden></button>
+        <button id="copy">Copy</button>
+        <button id="save" hidden>Download .md</button>
+        <button id="age">Aging</button>
+        <button id="tog" aria-controls="src">Show Markdown</button>
+      </div>
+      <p id="msg" role="status"></p>
+    </header>
+
+    <style>
+      main {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      }
+      #board {
+        display: flex;
+        gap: 12px;
+        overflow: auto;
+        padding: 4px 16px 16px;
+        align-items: flex-start;
+      }
+      .col {
+        flex: 1 0 210px;
+        max-width: 340px;
+        max-height: 100%;
+        background: var(--col);
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+      }
+      .col h2 {
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.2;
+        margin: 0;
+        padding: 14px 14px 8px;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .col h2 span {
+        font-weight: 600;
+        font-size: 15px;
+        color: var(--soft);
+        white-space: nowrap;
+      }
+      .col h2 .over {
+        color: var(--hot);
+        font-weight: 800;
+      }
+      .list {
+        overflow-y: auto;
+        padding: 4px 10px;
+        display: grid;
+        gap: 8px;
+        min-height: 56px;
+        align-content: start;
+      }
+      .list.end {
+        box-shadow: inset 0 -3px var(--hot);
+      }
+      .card {
+        background: var(--land);
+        border-radius: 7px;
+        padding: 11px 12px;
+        cursor: grab;
+        box-shadow: 0 1px 2px #0d1c2433;
+      }
+      .old {
+        position: relative;
+        background: var(--paper);
+      }
+      .old::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        box-shadow: inset 0 0 var(--burn) light-dark(#7a4a1255, #0009);
+      }
+      .o1 {
+        --burn: 10px;
+        --paper: light-dark(#f8efd2, #2f3631);
+      }
+      .o2 {
+        --burn: 18px;
+        --brown: light-dark(#78380c, #f0b47e);
+        --soft: light-dark(#55503f, #bdb7a2);
+        --paper:
+          radial-gradient(circle at 88% 18%, light-dark(#d9b36a66, #0003) 0 12%, transparent 34%),
+          light-dark(#f0deb0, #3b3626);
+      }
+      .o3 {
+        --burn: 28px;
+        --brown: light-dark(#682d06, #f3bd8b);
+        --soft: light-dark(#4d4027, #cbbd9d);
+        --hot: light-dark(#94004e, #ff9acb);
+        border-radius: 3px 0 6px 2px;
+        --paper:
+          linear-gradient(
+            225deg,
+            var(--col) 11px,
+            light-dark(#a87b3a, #1d160b) 12px 13px,
+            light-dark(#c99f5c, #5c4826) 20px,
+            transparent 21px
+          ),
+          radial-gradient(
+            circle at 82% 78%,
+            transparent 0 21px,
+            light-dark(#a8713044, #0004) 22px 24px,
+            transparent 26px
+          ),
+          radial-gradient(ellipse at 8% 95%, light-dark(#b7803a66, #0005), transparent 45%),
+          light-dark(#e6cb95, #47391f);
+      }
+      .o3 h3 {
+        padding-right: 12px;
+      }
+      .card:hover {
+        box-shadow: 0 3px 9px #0d1c2444;
+      }
+      .card.ins {
+        box-shadow: 0 -5px 0 -1px var(--hot);
+      }
+      .card.drag {
+        opacity: 0.4;
+      }
+      .card h3 {
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.25;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .card.ok h3 {
+        text-decoration: line-through;
+        color: var(--soft);
+      }
+      .card p {
+        margin: 5px 0 0;
+        font-size: 14px;
+        color: var(--soft);
+        overflow-wrap: anywhere;
+      }
+      .card label {
+        display: flex;
+        gap: 8px;
+        font-size: 14px;
+        padding: 5px 0;
+        align-items: start;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      .card input {
+        min-height: 0;
+        width: 17px;
+        height: 17px;
+        margin: 1px 0 0;
+        flex: none;
+        accent-color: var(--hot);
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px 10px;
+        font-size: 14px;
+        margin-top: 7px;
+      }
+      .meta b {
+        font-weight: 600;
+        color: var(--brown);
+      }
+      .meta .hot {
+        color: var(--hot);
+        font-weight: 800;
+      }
+      .col form {
+        padding: 8px 10px 10px;
+      }
+      .col form input {
+        width: 100%;
+        background: transparent;
+        font-size: 16px;
+      }
+      #newcol {
+        flex: 0 0 200px;
+      }
+      #newcol input {
+        width: 100%;
+        background: transparent;
+        font-size: 16px;
+      }
+      #board > p {
+        max-width: 46ch;
+      }
+    </style>
+    <style>
+      #src {
+        background: var(--land);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      #src[hidden] + * {
+        display: none;
+      }
+      #src h2 {
+        font-size: 16px;
+        font-weight: 800;
+        margin: 0;
+        padding: 12px 16px 8px;
+      }
+      #src h2 {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        overflow-wrap: anywhere;
+      }
+      #state {
+        flex: none;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--soft);
+      }
+      #scroll {
+        flex: 1;
+        overflow: auto;
+        min-height: 0;
+      }
+      #ed {
+        display: grid;
+        min-height: 100%;
+        font:
+          14px/1.6 'Overpass Mono',
+          ui-monospace,
+          monospace;
+      }
+      #ed > * {
+        grid-area: 1/1;
+        margin: 0;
+        padding: 4px 16px 24px;
+        border: 0;
+        font: inherit;
+        letter-spacing: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: normal;
+        tab-size: 4;
+      }
+      #ed textarea {
+        background: transparent;
+        color: transparent;
+        caret-color: var(--ink);
+        resize: none;
+        overflow: hidden;
+        width: 100%;
+        height: 100%;
+        outline-offset: -3px;
+      }
+      #hl .h {
+        color: var(--hot);
+      }
+      #hl .m {
+        color: var(--brown);
+      }
+      #hl .d {
+        color: var(--soft);
+      }
+      #hl .new {
+        animation: f 2.2s ease-out;
+      }
+      @keyframes f {
+        0%,
+        40% {
+          background: color-mix(in srgb, var(--hot) 28%, transparent);
+        }
+      }
+      #src details {
+        padding: 0 16px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      #src summary {
+        padding: 12px 0;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      #src ul {
+        margin: 0 0 12px;
+        padding-left: 18px;
+      }
+      code {
+        font-family: 'Overpass Mono', monospace;
+        overflow-wrap: anywhere;
+      }
+      main.two {
+        grid-template: minmax(0, 1.35fr) minmax(0, 1fr) / minmax(0, 1fr);
+      }
+      @media (min-width: 1000px) {
+        main.two {
+          grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 31vw, 480px);
+        }
+      }
+      @media (max-width: 600px) {
+        #ed {
+          font-size: 16px;
+        }
+        .col {
+          flex-basis: 82vw;
+        }
+      }
+    </style>
+    <main id="main">
+      <section id="board" aria-label="Board"></section>
+      <section id="src" aria-label="Markdown file">
+        <h2><span id="fname"></span><span id="state"></span></h2>
+        <div id="scroll">
+          <div id="ed">
+            <div id="hl" aria-hidden="true"></div>
+            <textarea id="md" spellcheck="false" aria-label="Markdown file contents"></textarea>
+          </div>
+        </div>
+        <details>
+          <summary>File format</summary>
+          <ul>
+            <li><code># Title</code> names the board</li>
+            <li><code>## Column (limit: 3)</code> creates a column; the limit is optional</li>
+            <li><code>- [ ] Card #tag @person !high due:2027-01-15</code></li>
+            <li>
+              <code>since:2026-12-30</code> is when the card entered the column, written by the
+              board; without it, counting starts today. Done cards don't age
+            </li>
+            <li>
+              <code>&lt;!-- aging: 7, 14, 30 --&gt;</code> before the first column sets the days for
+              each stage; <code>off</code> turns it off. The Aging button edits this line
+            </li>
+            <li>
+              Indented lines below a card are its description; an indented <code>- [ ]</code> is a
+              subtask
+            </li>
+            <li>Columns named Done, Complete or Finished mark their cards with <code>[x]</code></li>
+          </ul>
+        </details>
+      </section>
+    </main>
+
+    <style>
+      dialog {
+        background: var(--land);
+        color: var(--ink);
+        border: 0;
+        border-radius: 12px;
+        padding: 20px;
+        width: min(560px, calc(100vw - 24px));
+        max-height: 92vh;
+        overflow: auto;
+      }
+      dialog::backdrop {
+        background: #0d1c2499;
+      }
+      dialog h2 {
+        margin: 0 0 12px;
+        font-size: 22px;
+        font-weight: 800;
+      }
+      dialog label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      dialog :is(input, select, textarea) {
+        width: 100%;
+        margin-top: 4px;
+        font-size: 16px;
+        font-weight: 400;
+        background: var(--col);
+      }
+      dialog textarea {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 10px;
+        min-height: 130px;
+        font-family: 'Overpass Mono', monospace;
+        resize: vertical;
+      }
+      .g {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 12px;
+      }
+      .a {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .a :first-child {
+        margin-right: auto;
+        color: var(--hot);
+      }
+      #ok {
+        background: var(--ink);
+        color: var(--land);
+      }
+    </style>
+    <dialog id="dlg" aria-labelledby="dh">
+      <form id="f">
+        <h2 id="dh">Edit card</h2>
+        <label>Title<input id="ft" required /></label>
+        <div class="g">
+          <label>Column<select id="fc"></select></label>
+          <label
+            >Priority<select id="fp">
+              <option value="">None</option>
+              <option>high</option>
+              <option>medium</option>
+              <option>low</option>
+            </select></label
+          >
+          <label>Tags<input id="fg" placeholder="design site" /></label>
+          <label>People<input id="fw" placeholder="anna ben" /></label>
+        </div>
+        <div class="g">
+          <label>Due date<input id="fd" type="date" /></label>
+          <label>In column since<input id="fs" type="date" /></label>
+        </div>
+        <label>Description and subtasks (Markdown)<textarea id="fb"></textarea></label>
+        <div class="a">
+          <button type="button" id="del">Delete</button><button type="button" id="no">Cancel</button
+          ><button id="ok">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <style>
+      #ag p {
+        margin: 0 0 14px;
+        font-size: 15px;
+        color: var(--soft);
+      }
+      #ag label.on {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 16px;
+        min-height: 44px;
+      }
+      #ag .on input {
+        width: 20px;
+        height: 20px;
+        min-height: 0;
+        margin: 0;
+        accent-color: var(--hot);
+      }
+      #ag fieldset {
+        border: 0;
+        padding: 0;
+        margin: 0 0 16px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      #ag fieldset:disabled {
+        opacity: 0.45;
+      }
+      #ag fieldset label {
+        margin: 0;
+      }
+      .sw {
+        --col: var(--land);
+        display: block;
+        height: 72px;
+        border-radius: 7px;
+        margin-bottom: 8px;
+      }
+      #ag .a :first-child {
+        color: inherit;
+      }
+      #ag button.go {
+        background: var(--ink);
+        color: var(--land);
+      }
+    </style>
+    <dialog id="agd" aria-labelledby="ah">
+      <form id="ag">
+        <h2 id="ah">Card aging</h2>
+        <p>
+          How many days in the same column until a card reaches each stage. The setting is stored in
+          the Markdown file.
+        </p>
+        <label class="on"><input type="checkbox" id="aon" />Age cards that stay put</label>
+        <fieldset id="af">
+          <label
+            ><span class="old o1 sw"></span>Yellowed<input
+              id="a0"
+              type="number"
+              min="1"
+              max="3650"
+              step="1"
+              required
+              inputmode="numeric"
+          /></label>
+          <label
+            ><span class="old o2 sw"></span>Stained<input
+              id="a1"
+              type="number"
+              min="1"
+              max="3650"
+              step="1"
+              required
+              inputmode="numeric"
+          /></label>
+          <label
+            ><span class="old o3 sw"></span>Worn<input
+              id="a2"
+              type="number"
+              min="1"
+              max="3650"
+              step="1"
+              required
+              inputmode="numeric"
+          /></label>
+        </fieldset>
+        <div class="a">
+          <button type="button" id="adef">Use 7, 14 and 30</button
+          ><button type="button" id="ano">Cancel</button><button class="go">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <style>
+      #cfd p {
+        margin: 0 0 16px;
+      }
+      #cfd .a :first-child {
+        color: inherit;
+      }
+    </style>
+    <dialog id="cfd" aria-labelledby="ch" aria-describedby="cft">
+      <form method="dialog">
+        <h2 id="ch">Which version do you want to keep?</h2>
+        <p id="cft"></p>
+        <div class="a">
+          <button value="">Cancel</button>
+          <button value="file">Use the file</button>
+          <button value="board">Use the board on screen</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      {
+        const $ = (i) => document.getElementById(i),
+          KEY = 'kanban-md-v2';
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt() + ';');
+        const CARD = /^([-*+]) +(?:\[([ xX])\](?: +|$))?(.*)$/,
+          SUB = /^(\s+[-*+] +\[)([ xX])(\] +)(.*)$/;
+        const SINCE = /\ssince:(\d{4}-\d\d-\d\d)(?=\s|$)/i;
+        const DONE = /^(done|complete|finished)/i;
+
+        // ---------- Markdown -> model. Every line of the file is kept in some block, so
+        // joining the blocks gives back the original text, byte for byte.
+        function parse(t) {
+          const m = { pre: [], cols: [] };
+          let col = null,
+            card = null,
+            blank = [],
+            fence = false;
+          const raw = (a) => {
+            if (!a.length) return;
+            const l = col.items.at(-1);
+            l && !l.card ? l.lines.push(...a) : col.items.push({ lines: [...a] });
+          };
+          for (const l of t.split('\n')) {
+            const inF = fence;
+            if (/^\s*(```|~~~)/.test(l)) fence = !fence;
+            if (!inF && /^##\s+\S/.test(l)) {
+              if (col) raw(blank);
+              blank = [];
+              card = null;
+              col = { head: l, items: [] };
+              m.cols.push(col);
+              continue;
+            }
+            if (!col) {
+              m.pre.push(l);
+              continue;
+            }
+            if (card && !l.trim()) {
+              blank.push(l);
+              continue;
+            }
+            if (card && /^\s/.test(l)) {
+              card.lines.push(...blank, l);
+              blank = [];
+              continue;
+            }
+            raw(blank);
+            blank = [];
+            if (!inF && CARD.test(l)) {
+              card = { card: true, lines: [l] };
+              col.items.push(card);
+            } else {
+              card = null;
+              raw([l]);
+            }
+          }
+          if (col) raw(blank);
+          return m;
+        }
+        const flat = (m) => [
+          ...m.pre,
+          ...m.cols.flatMap((c) => [c.head, ...c.items.flatMap((i) => i.lines)]),
+        ];
+        const cards = (c) => c.items.filter((i) => i.card);
+        function info(card) {
+          const [, bul, x, rest] = CARD.exec(card.lines[0]),
+            r = {
+              bul,
+              box: x !== undefined,
+              done: /x/i.test(x || ''),
+              tags: [],
+              who: [],
+              prio: '',
+              due: '',
+              since: '',
+            };
+          r.title = (' ' + rest)
+            .replace(/\s#([\p{L}\d_/-]+)(?=\s|$)/gu, (_, v) => (r.tags.push(v), ''))
+            .replace(/\s@([\p{L}\d_.-]+)(?=\s|$)/gu, (_, v) => (r.who.push(v), ''))
+            .replace(/\s!(high|medium|low)(?=\s|$)/i, (_, v) => ((r.prio = v.toLowerCase()), ''))
+            .replace(/\sdue:(\d{4}-\d\d-\d\d)(?=\s|$)/i, (_, v) => ((r.due = v), ''))
+            .replace(SINCE, (_, v) => ((r.since = v), ''))
+            .trim();
+          return r;
+        }
+        const head = (r) =>
+          [
+            r.bul + (r.box ? ` [${r.done ? 'x' : ' '}]` : ''),
+            r.title,
+            ...r.tags.map((t) => '#' + t),
+            ...r.who.map((t) => '@' + t),
+            r.prio && '!' + r.prio,
+            r.due && 'due:' + r.due,
+            r.since && 'since:' + r.since,
+          ]
+            .filter(Boolean)
+            .join(' ');
+        const colInfo = (c) => {
+          const s = c.head.replace(/^##\s+/, '').trim(),
+            k = /\s*\((?:limit|wip):\s*(\d+)\)\s*$/i.exec(s);
+          return { name: k ? s.slice(0, k.index) : s, max: k ? +k[1] : 0 };
+        };
+        const body = (card) => {
+          const b = card.lines.slice(1),
+            n = Math.min(...b.filter((l) => l.trim()).map((l) => /^\s*/.exec(l)[0].length));
+          return b.map((l) => l.slice(n)).join('\n');
+        };
+
+        // ---------- Changing the model
+        function setDone(card, on) {
+          card.lines[0] = card.lines[0].replace(/^([-*+] +)\[[ xX]\]/, `$1[${on ? 'x' : ' '}]`);
+        }
+        const iso = (d) =>
+          [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+            .map((n) => String(n).padStart(2, '0'))
+            .join('-');
+        const today = () => iso(new Date());
+        const stamp = (l) => l.replace(SINCE, '').trimEnd() + ' since:' + today();
+        const AGES = [7, 14, 30],
+          AGE = /<!--\s*aging:\s*(.*?)\s*-->/i; // default days per stage; the file can override them
+        function ages() {
+          // [] = off
+          const v = AGE.exec(model.pre.find((l) => AGE.test(l)) || '')?.[1];
+          if (!v) return AGES;
+          if (/^off$/i.test(v)) return [];
+          const a = v.split(/[\s,;]+/).map(Number);
+          return a.length === 3 &&
+            a.every((n, i) => Number.isInteger(n) && n > 0 && (!i || n > a[i - 1]))
+            ? a
+            : AGES;
+        }
+        function setAges(v) {
+          const l = `<!-- aging: ${v} -->`,
+            p = model.pre,
+            i = p.findIndex((x) => AGE.test(x)),
+            t = p.findIndex((x) => /^#\s+\S/.test(x));
+          if (i >= 0) p[i] = p[i].replace(AGE, l);
+          else if (t >= 0) p.splice(t + 1, 0, '', l, ...(p[t + 1]?.trim() ? [''] : []));
+          else p.push(l, '');
+          commit();
+        }
+        const days = (s) =>
+          s ? Math.round((new Date(today() + 'T00:00') - new Date(s + 'T00:00')) / 864e5) : 0;
+        function put(card, col, before) {
+          const at = before
+            ? col.items.indexOf(before)
+            : col.items.findLastIndex((i) => i.card) + 1;
+          if (before || at) col.items.splice(at, 0, card);
+          else {
+            const r = col.items.flatMap((i) => i.lines);
+            while (r.length && !r.at(-1).trim()) r.pop();
+            col.items = [
+              { lines: r.length ? ['', ...r.slice(r[0].trim() ? 0 : 1), ''] : [''] },
+              card,
+              { lines: [''] },
+            ];
+          }
+        }
+        function move(card, to, before, keep) {
+          if (before === card) return;
+          const from = model.cols.find((c) => c.items.includes(card));
+          from.items.splice(from.items.indexOf(card), 1);
+          put(card, to, before);
+          if (from !== to) {
+            if (!keep) card.lines[0] = stamp(card.lines[0]);
+            const a = DONE.test(colInfo(from).name),
+              b = DONE.test(colInfo(to).name);
+            if (a !== b) setDone(card, b);
+          }
+          commit(card);
+        }
+
+        // A card without a date starts counting today.
+        function fill(t) {
+          const m = parse(t);
+          let n = 0;
+          for (const c of m.cols)
+            if (!DONE.test(colInfo(c).name))
+              for (const k of cards(c)) {
+                const i = info(k);
+                if (i.since || i.done || !i.title) continue;
+                n++;
+                k.lines[0] = k.lines[0].trimEnd() + ' since:' + today();
+              }
+          return { t: flat(m).join('\n'), n };
+        }
+
+        // ---------- State
+        let text = '',
+          model = parse(''),
+          name = 'board.md',
+          eol = '\n',
+          hist = [],
+          typing = 0,
+          drag = null,
+          cur = null;
+        // Link to the .md on disk
+        let handle = null, // chosen file (FileSystemFileHandle)
+          linked = false, // we have permission to read and write it
+          seen = 0, // file date at the last read or write
+          dirty = false, // there are changes not yet in the file
+          timer = 0,
+          queue = Promise.resolve();
+        const say = (s) => ($('msg').textContent = s);
+        const store = () => {
+          try {
+            localStorage.setItem(KEY, JSON.stringify({ text, name, eol, dirty, seen }));
+          } catch {
+            // no space or blocked: the board carries on without a draft
+          }
+        };
+        function set(t, o = {}) {
+          if (t !== text && !o.keep) {
+            hist.push(text);
+            if (hist.length > 100) hist.shift();
+          }
+          dirty = o.saved === undefined ? dirty || t !== text : !o.saved;
+          text = t;
+          model = parse(t);
+          if ($('md').value !== t) $('md').value = t;
+          say('');
+          store();
+          draw();
+          paint(o.from, o.to);
+          status();
+          if (dirty && linked) schedule();
+        }
+        function commit(card) {
+          let from = -1,
+            to = -1;
+          if (card) {
+            let n = model.pre.length;
+            for (const c of model.cols) {
+              n++;
+              for (const i of c.items) {
+                if (i === card) {
+                  from = n;
+                  to = n + i.lines.length;
+                }
+                n += i.lines.length;
+              }
+            }
+          }
+          set(flat(model).join('\n'), { from, to });
+        }
+        const day = (s) => {
+          const [y, m, d] = s.split('-'),
+            month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m - 1];
+          if (!month) return s;
+          return `${month} ${+d}${+y === new Date().getFullYear() ? '' : ', ' + y}`;
+        };
+        const inline = (s) =>
+          esc(s)
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(
+              /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
+              '<a href="$2" target="_blank" rel="noopener" style="color:inherit">$1</a>',
+            );
+
+        function cardHTML(k, ci, i, lim) {
+          const r = info(k),
+            n = days(r.since),
+            age =
+              DONE.test(colInfo(model.cols[ci]).name) || r.done
+                ? 0
+                : lim.filter((a) => n >= a).length,
+            late = r.due && r.due < today() && !r.done;
+          let p = [],
+            subs = '';
+          k.lines.slice(1).forEach((l, n) => {
+            const s = SUB.exec(l);
+            if (s)
+              subs +=
+                `<label><input type="checkbox" data-sub="${n + 1}"${/x/i.test(s[2]) ? ' checked' : ''}>` +
+                `<span>${inline(s[4])}</span></label>`;
+            else if (l.trim()) p.push(inline(l.trim()));
+          });
+          const meta = [
+            r.prio &&
+              `<span class="${r.prio === 'high' ? 'hot' : ''}">${r.prio[0].toUpperCase() + r.prio.slice(1)} priority</span>`,
+            r.due &&
+              `<span class="${late ? 'hot' : ''}">${late ? 'Overdue: ' : 'Due '}${day(r.due)}</span>`,
+            age && `<span>${n} day${n > 1 ? 's' : ''} in column</span>`,
+            ...r.tags.map((t) => `<b>#${esc(t)}</b>`),
+            ...r.who.map((t) => `<span>@${esc(t)}</span>`),
+          ]
+            .filter(Boolean)
+            .join('');
+          const cls = `card${r.done ? ' ok' : ''}${age ? ' old o' + age : ''}`;
+          return (
+            `<article class="${cls}" draggable="true" tabindex="0" data-c="${ci}" data-i="${i}">` +
+            `<h3>${inline(r.title) || 'Untitled'}</h3>` +
+            (p.length ? `<p>${p.join('<br>')}</p>` : '') +
+            subs +
+            (meta ? `<div class="meta">${meta}</div>` : '') +
+            '</article>'
+          );
+        }
+        function draw() {
+          const lim = ages();
+          const pos = [...document.querySelectorAll('.list')].map((e) => e.scrollTop),
+            q = $('q').value.trim().toLowerCase();
+          $('title').textContent = (
+            model.pre.find((l) => /^#\s+\S/.test(l)) || '# Untitled board'
+          ).replace(/^#\s+/, '');
+          $('fname').textContent = name;
+          $('undo').disabled = !hist.length;
+          $('board').innerHTML =
+            (model.cols.length
+              ? ''
+              : '<p>No columns yet. Use “Open .md” and choose <code>data/markdown.md</code>, ' +
+                'create a column here or write <code>## To do</code> in the Markdown.</p>') +
+            model.cols
+              .map((c, ci) => {
+                const h = colInfo(c),
+                  all = cards(c),
+                  over = h.max && all.length > h.max;
+                const shown = all
+                  .map((k, i) =>
+                    !q || k.lines.join('\n').toLowerCase().includes(q)
+                      ? cardHTML(k, ci, i, lim)
+                      : '',
+                  )
+                  .join('');
+                const count = `${all.length}${h.max ? ' of ' + h.max : ''}`;
+                return (
+                  `<section class="col" data-c="${ci}">` +
+                  `<h2>${esc(h.name)}` +
+                  `<span class="${over ? 'over' : ''}"${over ? ' title="Over the limit"' : ''}>${count}</span></h2>` +
+                  `<div class="list">${shown}</div>` +
+                  `<form data-add="${ci}"><input id="add-${ci}" placeholder="New card" ` +
+                  `aria-label="New card in ${esc(h.name)}" autocomplete="off"></form>` +
+                  '</section>'
+                );
+              })
+              .join('') +
+            '<form id="newcol"><input id="colname" placeholder="New column" ' +
+            'aria-label="New column" autocomplete="off"></form>';
+          document.querySelectorAll('.list').forEach((e, i) => (e.scrollTop = pos[i] || 0));
+        }
+        function paint(from = -1, to = -1) {
+          $('hl').innerHTML = text
+            .split('\n')
+            .map((l, i) => {
+              const h = /^#{1,2}\s/.test(l) ? 'h' : /^\s+\S/.test(l) ? 'd' : '';
+              const s = h
+                ? esc(l)
+                : esc(l).replace(
+                    /(^|\s)((?:#|@|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
+                    '$1<span class="m">$2</span>',
+                  );
+              return `<div class="${h}${i >= from && i < to ? ' new' : ''}">${s || '<br>'}</div>`;
+            })
+            .join('');
+          const n = $('hl').querySelector('.new'),
+            s = $('scroll');
+          if (n) {
+            const y = n.offsetTop - $('hl').offsetTop;
+            if (y < s.scrollTop || y > s.scrollTop + s.clientHeight - 60)
+              s.scrollTop = y - s.clientHeight / 3;
+          }
+        }
+        const get = (e) => cards(model.cols[e.dataset.c])[e.dataset.i];
+        const focusCard = (k) => {
+          const n = flat(model).length;
+          for (const e of document.querySelectorAll('.card'))
+            if (get(e).lines[0] === k.lines[0]) {
+              e.focus();
+              return n;
+            }
+        };
+
+        // ---------- Dragging
+        const B = $('board'),
+          clear = () =>
+            document.querySelectorAll('.ins,.end').forEach((e) => e.classList.remove('ins', 'end'));
+        const spot = (e) => {
+          const col = e.target.closest?.('.col');
+          if (!col) return null;
+          const b = [...col.querySelectorAll('.card:not(.drag)')].find((c) => {
+            const r = c.getBoundingClientRect();
+            return e.clientY < r.top + r.height / 2;
+          });
+          return { col, b };
+        };
+        B.addEventListener('dragstart', (e) => {
+          const c = e.target.closest?.('.card');
+          if (!c) return;
+          drag = get(c);
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', drag.lines.join('\n'));
+          setTimeout(() => c.classList.add('drag'));
+        });
+        B.addEventListener('dragover', (e) => {
+          if (!drag) return;
+          const s = spot(e);
+          clear();
+          if (!s) return;
+          e.preventDefault();
+          s.b ? s.b.classList.add('ins') : s.col.querySelector('.list').classList.add('end');
+        });
+        B.addEventListener('drop', (e) => {
+          if (!drag) return;
+          const s = spot(e);
+          if (!s) return;
+          e.preventDefault();
+          const k = drag;
+          drag = null;
+          move(k, model.cols[s.col.dataset.c], s.b && get(s.b));
+        });
+        B.addEventListener('dragend', () => {
+          drag = null;
+          clear();
+          document.querySelectorAll('.drag').forEach((e) => e.classList.remove('drag'));
+          sync();
+        });
+
+        // ---------- Clicks, keyboard, forms
+        B.addEventListener('change', (e) => {
+          const n = e.target.dataset.sub;
+          if (!n) return;
+          const k = get(e.target.closest('.card'));
+          k.lines[n] = k.lines[n].replace(
+            SUB,
+            (_, a, x, b, c) => a + (x === ' ' ? 'x' : ' ') + b + c,
+          );
+          commit(k);
+        });
+        B.addEventListener('click', (e) => {
+          if (e.target.closest('label,a')) return;
+          const c = e.target.closest('.card');
+          if (c) edit(get(c));
+        });
+        B.addEventListener('keydown', (e) => {
+          if (!e.target.classList.contains('card')) return;
+          const k = get(e.target),
+            ci = +e.target.dataset.c,
+            i = +e.target.dataset.i;
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            return edit(k);
+          }
+          if (!e.altKey || !e.key.startsWith('Arrow')) return;
+          e.preventDefault();
+          const list = cards(model.cols[ci]);
+          if (e.key === 'ArrowLeft' && ci) move(k, model.cols[ci - 1]);
+          else if (e.key === 'ArrowRight' && model.cols[ci + 1]) move(k, model.cols[ci + 1]);
+          else if (e.key === 'ArrowUp' && i) move(k, model.cols[ci], list[i - 1]);
+          else if (e.key === 'ArrowDown' && list[i + 1]) move(k, model.cols[ci], list[i + 2]);
+          focusCard(k);
+        });
+        B.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const i = e.target.querySelector('input'),
+            v = i.value.trim(),
+            a = e.target.dataset.add;
+          if (!v) return;
+          if (a !== undefined) {
+            const c = model.cols[a],
+              k = {
+                card: true,
+                lines: [
+                  `- [${DONE.test(colInfo(c).name) ? 'x' : ' '}] ${SINCE.test(' ' + v) ? v : stamp(v)}`,
+                ],
+              };
+            put(k, c);
+            commit(k);
+            $('add-' + a).focus();
+          } else {
+            const l = flat(model);
+            while (l.length && !l.at(-1).trim()) l.pop();
+            set([...l, ...(l.length ? [''] : []), '## ' + v, ''].join('\n'));
+            $('colname').focus();
+          }
+        });
+        function edit(k) {
+          cur = k;
+          const r = info(k);
+          $('ft').value = r.title;
+          $('fg').value = r.tags.join(' ');
+          $('fw').value = r.who.join(' ');
+          $('fp').value = r.prio;
+          $('fd').value = r.due;
+          $('fs').value = r.since;
+          $('fb').value = body(k);
+          $('fc').innerHTML = model.cols
+            .map(
+              (c, i) =>
+                `<option value="${i}"${c.items.includes(k) ? ' selected' : ''}>${esc(colInfo(c).name)}</option>`,
+            )
+            .join('');
+          $('dlg').showModal();
+        }
+        $('no').onclick = () => $('dlg').close();
+        $('del').onclick = () => {
+          for (const c of model.cols) c.items = c.items.filter((i) => i !== cur);
+          $('dlg').close();
+          commit();
+          say('Card deleted. Use Undo to bring it back.');
+        };
+        $('f').onsubmit = (e) => {
+          e.preventDefault();
+          const k = cur,
+            r = info(k),
+            w = (i, c) =>
+              $(i)
+                .value.split(/[\s,]+/)
+                .map((s) => s.replace(c, ''))
+                .filter(Boolean),
+            b = $('fb').value;
+          const was = head(r);
+          Object.assign(r, {
+            title: $('ft').value.trim(),
+            tags: w('fg', /^#/),
+            who: w('fw', /^@/),
+            prio: $('fp').value,
+            due: $('fd').value,
+            since: $('fs').value,
+          });
+          const dated = r.since !== info(k).since;
+          if (head(r) !== was) k.lines[0] = head(r);
+          if (b !== body(k))
+            k.lines = [
+              k.lines[0],
+              ...(b.trim()
+                ? b
+                    .trimEnd()
+                    .split('\n')
+                    .map((l) => (l.trim() ? '  ' + l : ''))
+                : []),
+            ];
+          $('dlg').close();
+          const to = model.cols[$('fc').value];
+          to.items.includes(k) ? commit(k) : move(k, to, null, dated);
+        };
+        $('md').addEventListener('input', () => {
+          const n = Date.now(),
+            keep = n - typing < 1200;
+          typing = n;
+          set($('md').value, { keep });
+        });
+        $('md').addEventListener('change', () => {
+          const f = fill(text);
+          if (f.n) set(f.t, { keep: true });
+        });
+        $('q').oninput = draw;
+        const A = ['a0', 'a1', 'a2'].map($),
+          putAges = (a) =>
+            A.forEach((e, i) => {
+              e.value = a[i];
+              e.setCustomValidity('');
+            });
+        $('age').onclick = () => {
+          const a = ages();
+          $('aon').checked = !!a.length;
+          $('af').disabled = !a.length;
+          putAges(a.length ? a : AGES);
+          $('agd').showModal();
+        };
+        $('aon').onchange = () => ($('af').disabled = !$('aon').checked);
+        $('adef').onclick = () => {
+          $('aon').checked = true;
+          $('af').disabled = false;
+          putAges(AGES);
+        };
+        $('ano').onclick = () => $('agd').close();
+        $('af').oninput = () =>
+          A.forEach((e, i) =>
+            e.setCustomValidity(
+              i && e.value && +e.value <= +A[i - 1].value
+                ? 'Use more days than in the previous stage.'
+                : '',
+            ),
+          );
+        $('ag').onsubmit = (e) => {
+          e.preventDefault();
+          const v = $('aon').checked ? A.map((e) => +e.value).join(', ') : 'off';
+          $('agd').close();
+          if (v !== (ages().join(', ') || 'off')) {
+            setAges(v);
+            say('Aging pace saved in the Markdown.');
+          }
+        };
+        const undo = () => {
+          if (!hist.length) return;
+          set(hist.pop(), { keep: true });
+          say('Last change undone.');
+        };
+        $('undo').onclick = undo;
+        addEventListener('keydown', (e) => {
+          if (
+            (e.ctrlKey || e.metaKey) &&
+            !e.shiftKey &&
+            e.key.toLowerCase() === 'z' &&
+            !e.target.closest?.('input,textarea,dialog')
+          ) {
+            e.preventDefault();
+            undo();
+          }
+        });
+
+        // ---------- File
+        // The .md on disk is the truth. The draft holds what hasn't reached it yet, and nothing is
+        // written over a change made outside the board without asking.
+        const busy = () => drag || document.querySelector('dialog[open]');
+        const enqueue = (job) => (queue = queue.then(job).catch(failed)); // one operation at a time
+        const sync = () => enqueue(syncNow);
+        function schedule() {
+          clearTimeout(timer);
+          timer = setTimeout(sync, 400);
+        }
+        function status(s) {
+          $('state').textContent = s ?? (dirty ? 'Not saved' : linked ? 'Saved' : '');
+          $('link').hidden = !handle || linked;
+          $('link').textContent = `Reconnect ${name}`;
+        }
+        function failed(e) {
+          if (/NotAllowed|NotFound/.test(e.name)) linked = false;
+          status();
+          say(
+            e.name === 'NotFoundError'
+              ? `${name} wasn't found on disk. The board is safe in this browser's draft; use Open .md.`
+              : `Couldn't access ${name}. The board is safe in this browser's draft.`,
+          );
+        }
+        async function read(f) {
+          const raw = new TextDecoder('utf-8', { fatal: true }).decode(await f.arrayBuffer());
+          return {
+            raw,
+            text: raw.replace(/\r\n/g, '\n'),
+            eol: raw.includes('\r\n') ? '\r\n' : '\n',
+            name: f.name,
+            seen: f.lastModified,
+          };
+        }
+        function adopt(d, keep = !text) {
+          ({ eol, name, seen } = d);
+          typing = 0;
+          const f = fill(d.text);
+          set(f.t, { keep, saved: f.t === d.text });
+          return f.n;
+        }
+        function opened(n) {
+          const total = model.cols.reduce((sum, c) => sum + cards(c).length, 0);
+          const dated = n ? ` ${n} without a date started counting today.` : '';
+          say(`${name} opened. Columns: ${model.cols.length}. Cards: ${total}.${dated}`);
+        }
+        const unreadable = (e) =>
+          say(
+            e instanceof TypeError
+              ? 'This file is not in UTF-8. Convert it before opening.'
+              : "Couldn't read this file.",
+          );
+        // Resolves to 'file', 'board' or '' (canceled)
+        function choose(msg) {
+          const d = $('cfd');
+          $('cft').textContent = msg;
+          d.returnValue = '';
+          d.showModal();
+          return new Promise((ok) => (d.onclose = () => ok(d.returnValue)));
+        }
+        async function syncNow() {
+          if (!linked) return;
+          const f = await handle.getFile();
+          if (f.lastModified !== seen) {
+            const d = await read(f);
+            if (d.raw === out()) {
+              seen = d.seen;
+              dirty = false;
+            } else if (busy()) {
+              return; // tries again when the modal closes or the card is dropped
+            } else if (!dirty) {
+              adopt(d);
+              say(`${name} changed outside the board and was reloaded.`);
+            } else {
+              const pick = await choose(
+                `${d.name} changed outside the board, and there are changes here that haven't been saved to it.`,
+              );
+              if (pick === 'file') adopt(d);
+              else if (pick === 'board') {
+                seen = d.seen;
+                return syncNow(); // checks the disk again before writing
+              } else {
+                linked = false;
+                status();
+                say('Saving is paused. Use Reconnect to choose a version.');
+                return;
+              }
+            }
+          }
+          if (dirty) await write();
+          store();
+          status();
+        }
+        async function write() {
+          const sent = out();
+          status('Saving…');
+          const w = await handle.createWritable();
+          try {
+            await w.write(sent);
+            await w.close();
+          } catch (e) {
+            await w.abort().catch(() => {});
+            throw e;
+          }
+          seen = (await handle.getFile()).lastModified;
+          dirty = out() !== sent;
+          if (dirty) schedule();
+        }
+
+        // IndexedDB holds only the reference to the file, never board data.
+        const db = (mode, act) =>
+          new Promise((ok, no) => {
+            const o = indexedDB.open(KEY, 1);
+            o.onupgradeneeded = () => o.result.createObjectStore('file');
+            o.onerror = () => no(o.error);
+            o.onsuccess = () => {
+              const t = o.result.transaction('file', mode),
+                q = act(t.objectStore('file'));
+              t.oncomplete = () => (o.result.close(), ok(q.result));
+              t.onabort = () => (o.result.close(), no(t.error));
+            };
+          });
+        const remember = (h) =>
+          db('readwrite', (s) => (h ? s.put(h, 'handle') : s.delete('handle'))).catch(() => {});
+        const recall = () => db('readonly', (s) => s.get('handle')).catch(() => null);
+        const permit = (h) =>
+          h.requestPermission({ mode: 'readwrite' }).then(
+            (p) => p === 'granted',
+            () => false,
+          );
+
+        // Opens a file and starts saving to it (Chrome and Edge)
+        async function connect(h) {
+          const granted = await permit(h); // before the queue, while the click still counts
+          await enqueue(async () => {
+            await syncNow().catch(() => {}); // whatever is still unsaved in the previous file
+            let d, n;
+            try {
+              d = await read(await h.getFile());
+            } catch (e) {
+              return unreadable(e);
+            }
+            const pick =
+              dirty && text.trim() && d.raw !== out()
+                ? await choose(
+                    `The board on screen has changes that are not in ${d.name}. ` +
+                      `Using the board on screen replaces the contents of ${d.name}.`,
+                  )
+                : 'clean';
+            if (!pick) return;
+            handle = h;
+            linked = granted;
+            $('q').value = '';
+            if (pick === 'board') {
+              ({ eol, name, seen } = d);
+              set(text);
+            } else {
+              hist = []; // undo must not carry one file's board into another
+              n = adopt(d, pick === 'clean');
+            }
+            await remember(h);
+            if (!granted) return say(`No permission to save to ${name}. Use Reconnect.`);
+            await syncNow();
+            opened(n);
+          });
+        }
+        // Opens only: browsers without direct file access
+        function load(f) {
+          if (!f) return;
+          return enqueue(async () => {
+            await syncNow().catch(() => {});
+            let d;
+            try {
+              d = await read(f);
+            } catch (e) {
+              return unreadable(e);
+            }
+            handle = null;
+            linked = false;
+            await remember(null);
+            $('q').value = '';
+            opened(adopt(d));
+          });
+        }
+        const direct = !window.claude?.use && 'showOpenFilePicker' in window;
+        $('open').onclick = async () => {
+          if (!direct) return $('file').click();
+          let h;
+          try {
+            [h] = await showOpenFilePicker({
+              types: [
+                { accept: { 'text/markdown': ['.md', '.markdown'], 'text/plain': ['.txt'] } },
+              ],
+            });
+          } catch (e) {
+            if (e.name !== 'AbortError') $('file').click();
+            return;
+          }
+          connect(h);
+        };
+        $('file').onchange = (e) => {
+          load(e.target.files[0]);
+          e.target.value = '';
+        };
+        $('link').onclick = async () => {
+          if (!(await permit(handle))) return say(`No permission to access ${name}.`);
+          linked = true;
+          status();
+          say(`${name} reconnected.`);
+          sync();
+        };
+        addEventListener('dragover', (e) => {
+          if ([...e.dataTransfer.types].includes('Files')) e.preventDefault();
+        });
+        addEventListener('drop', async (e) => {
+          const f = e.dataTransfer.files[0];
+          if (!f) return;
+          e.preventDefault();
+          if (busy()) return;
+          const item = [...e.dataTransfer.items].find((i) => i.kind === 'file');
+          const h = direct && (await item?.getAsFileSystemHandle?.().catch(() => null));
+          if (h?.kind === 'file') connect(h);
+          else load(f);
+        });
+        addEventListener('focus', sync);
+        document.addEventListener('visibilitychange', sync);
+        for (const id of ['dlg', 'agd']) $(id).addEventListener('close', sync);
+        const out = () => text.replace(/\n/g, eol);
+        $('copy').onclick = () =>
+          navigator.clipboard.writeText(out()).then(
+            () => say('Markdown copied.'),
+            () => say('The browser blocked the copy. Select the text in the Markdown panel.'),
+          );
+        if (!window.claude?.use) {
+          // opened straight from the computer
+          $('save').hidden = false;
+          $('save').onclick = () => {
+            const a = document.createElement('a'),
+              u = URL.createObjectURL(new Blob([out()], { type: 'text/markdown' }));
+            a.href = u;
+            a.download = name;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(u), 1000);
+            say(`${name} downloaded.`);
+          };
+        }
+        window.claude
+          ?.use?.('downloads')
+          .then((d) => {
+            if (!d) return;
+            $('save').hidden = false;
+            $('save').onclick = () =>
+              d.save({ filename: name, data: out() }).then(
+                () => say(`${name} downloaded.`),
+                () => say("The download didn't finish. Use Copy Markdown."),
+              );
+          })
+          .catch(() => {});
+        const panel = (on) => {
+          $('src').hidden = !on;
+          $('main').classList.toggle('two', on);
+          $('tog').textContent = on ? 'Hide Markdown' : 'Show Markdown';
+          $('tog').setAttribute('aria-expanded', on);
+        };
+        $('tog').onclick = () => panel($('src').hidden);
+        panel(innerWidth >= 600);
+
+        const start = async (d) => {
+          let s = d?.text !== undefined ? d : null;
+          if (!s)
+            try {
+              s = JSON.parse(localStorage.getItem(KEY));
+            } catch {
+              // unreadable draft: start empty
+            }
+          if (s) {
+            ({ text, name } = s);
+            eol = s.eol || '\n';
+            seen = s.seen || 0;
+            dirty = s.dirty ?? !!text.trim(); // drafts without this field were never saved to a file
+          }
+          set(fill(text).t, { keep: true });
+          say(
+            text
+              ? 'Drag cards or edit the Markdown: each updates the other.'
+              : 'Use Open .md and choose data/markdown.md to start.',
+          );
+          const h = direct && (await recall());
+          if (!h || handle) return;
+          const p = await h.queryPermission({ mode: 'readwrite' }).catch(() => '');
+          if (handle) return; // another file was opened in the meantime
+          handle = h;
+          linked = p === 'granted';
+          if (!text) name = h.name;
+          status();
+          if (linked) sync();
+          else say(`Click Reconnect to resume saving to ${h.name}.`);
+        };
+        const hot = window.claude?.hot;
+        hot?.snapshot?.(() => ({ text, name, eol }));
+        hot?.ready ? hot.ready(start) : start(hot?.data);
+      }
+    </script>
+  </body>
+</html>

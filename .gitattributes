@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Board data: git leaves the line endings alone
+data/*.md -text

@@ -1,0 +1,5 @@
+node_modules/
+
+# Personal data: only the template is versioned
+data/*
+!data/template.md

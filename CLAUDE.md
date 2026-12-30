@@ -1,0 +1,134 @@
+# Kanban in Markdown
+
+A Kanban board whose only data source is a `.md` file. Editing the text redraws the board; changing the board rewrites the text.
+
+Everything is in English: interface, code comments, file format, sample data, documentation and commit messages. Keep it that way.
+
+## Project
+
+- `kanban.html`: the whole app. Plain HTML, CSS and JavaScript, with no runtime dependencies, build or server. The only external load is the Overpass font (Google Fonts), with a system fallback.
+- `data/template.md`: versioned sample board.
+- `data/markdown.md`: the author's own board. Git ignores it, along with everything else in `data/` except the template. Never commit it. To create it, copy the template.
+- `package.json`, `eslint.config.js`, `.prettierrc.json`: development tooling only. The app never needs `npm install`.
+- To run it, open `kanban.html` in the browser, click "Open .md" and choose `data/markdown.md`.
+
+Commands, after `npm install`:
+
+- `npm run lint`: ESLint plus a Prettier check. Run it after every change.
+- `npm run lint:fix`: fixes what can be fixed automatically.
+- `npm run format`: Prettier only.
+
+There are no automated tests. When changing the parser, dates or file saving, go through "What to check".
+
+## Principles
+
+1. **Markdown is the truth.** All board data and settings live in the `.md`, readable and editable by hand. Nothing that matters may exist only in the browser.
+2. **Preserve what isn't ours.** Changing a card changes only its own lines. Comments, loose text, blank lines and CRLF line endings stay as they were, so the diff stays clean.
+3. **No friction.** Users need no terminal, installation or account.
+
+## File format
+
+```markdown
+# Board title
+
+<!-- aging: 7, 14, 30 -->
+
+## In progress (limit: 2)
+
+- [ ] Pricing page layout #design @anna !high due:2027-01-05 since:2026-12-15
+  Description in simple **Markdown**.
+  - [x] Finished subtask
+  - [ ] Open subtask
+```
+
+| Element | Rule |
+|---|---|
+| `# Title` | Board name. The first one before the columns counts |
+| `## Column` | A column. `(limit: N)` is optional; `wip` is also accepted |
+| Unindented list item | A card. Accepts `-`, `*` or `+`, with or without `[ ]` |
+| Indented lines under the card | Description; an indented `- [ ]` is a subtask |
+| `#tag`, `@person` | May repeat |
+| `!high`, `!medium`, `!low` | Priority |
+| `due:YYYY-MM-DD` | Due date |
+| `since:YYYY-MM-DD` | Day the card entered its current column |
+| `<!-- aging: 7, 14, 30 -->` | Days for each aging stage, before the first column; `off` turns it off |
+
+`##` inside a code block (three backticks or `~~~`) does not create a column.
+
+## Features
+
+### Board
+- Move cards: drag with the mouse, Alt + arrows with the card focused, or the "Column" field in the card modal. Dragging does not work on touch; on phones, use the modal.
+- Create a card in the field at the foot of the column (accepts `#`, `@`, `!` and `due:` in the text) and a column in the field on the right. Renaming, reordering or deleting columns is done only in the Markdown.
+- Edit or delete a card in the modal (click or Enter). Check subtasks directly on the card.
+- Filter by text and undo (button or Ctrl/Cmd+Z, up to 100 steps). Opening another file clears the undo history, so one board can't be undone into another's file.
+- The column counter shows "N of limit" and stands out when over the limit, without blocking. An overdue card shows "Overdue".
+
+### Done columns
+- Those starting with "Done", "Complete" or "Finished".
+- Moving a card into one checks `[x]`; moving it out unchecks it.
+
+### Aging
+- A card sitting in the same column takes on an old paper look in three stages: yellowed, stained and worn (folded corner and cup ring). The default is 7, 14 and 30 days.
+- The card also shows "N days in column", so the information doesn't depend on color alone.
+- Creating a card or changing its column writes `since:` with today's date. Reordering or editing within the column does not reset the count. The "In column since" field lets the date be corrected.
+- A card without `since:` gets today's date the first time the board sees it: on page load, on opening or reloading a file, or on leaving the Markdown editor. With a connected file, that date is saved to it.
+- Cards marked `[x]` or in a done column don't age and don't get an automatic date in that fill.
+- The "Aging" button opens a modal to set the days, turn aging off or restore the default. The three values are increasing integers; in the file, an invalid value falls back to the default. There is one pace per board, not per column.
+
+### File and persistence
+- **Chrome and Edge:** "Open .md", or dropping a file on the page, connects the board to that file through the File System Access API. Every change is then saved to it.
+- The browser never lets the page read `data/markdown.md` on its own: the user picks it once. On later visits the board reopens it, or shows "Reconnect" when the browser asks for permission again.
+- **Other browsers:** the board opens a copy; the user must download the result and replace the file.
+- The state next to the file name is "Saved", "Saving…" or "Not saved".
+- When the file changes outside the board, it is reloaded if nothing is pending here. If both sides changed, a modal asks which version to keep. Never overwrite an outside change without asking.
+- Only UTF-8 files are opened, so that saving can't corrupt others.
+- A draft lives in `localStorage` (key `kanban-md-v2`, `{text, name, eol, dirty, seen}`). `dirty` means there are changes not yet in the file; `seen` is the file's date at the last read or write. Older drafts without these two fields count as unsaved.
+- IndexedDB (same name) holds only the reference to the file, never board data.
+- When the format changes, old drafts and files must still open.
+
+## How the code works
+
+Everything is in the only `<script>` in `kanban.html`.
+
+- `parse(text)` returns `{pre, cols: [{head, items}]}`. Every line of the file is kept in some block: `pre`, `head`, a card (`card: true`) or loose text. `flat(model)` joins it all back without loss. **Preserve that property.**
+- `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `paint`, the card modal and the "File format" help.
+- `put` and `move` change the model; `commit(card)` turns it into text and calls `set`.
+- `set(text)` is the single point of change: it records undo, rebuilds the model, stores the draft, redraws with `draw` (board) and `paint` (editor), and schedules the save.
+- `stamp` writes `since:`, `fill` fills in cards without a date, and `ages` and `setAges` read and write the aging pace.
+- `connect(handle)` links a file and `load(file)` only opens one. `adopt` puts file content on the board. `syncNow` compares with the disk and saves through `write`.
+- File operations go through `enqueue`, one at a time; use `sync`, not `syncNow`, outside the queue. The board is not reloaded during a drag or with a modal open (`busy`), because `cur` and `drag` point into the current model.
+- The editor is a transparent `<textarea>` over a colored layer (`#hl`). Both need the same font, spacing and wrapping.
+
+Conventions:
+- Text from the file goes through `esc` or `inline` before entering HTML.
+- Prettier does not format template literals. Break long ones by hand, without adding whitespace to the generated HTML.
+- Dates are always local: use `today()` and `iso()`, never `toISOString()`.
+- Colors are variables in `:root` with `light-dark()`. Every visual change must work in the light and dark themes.
+- `window.claude` exists only in the version hosted as an artifact in Claude (download and state between versions). Elsewhere the code uses browser APIs. If the project is local only, those parts can go.
+
+## Recorded decisions
+
+- **Git as sharing: dropped.** We once built a local server with commit + push and pull buttons. The author gave up on it: a team would hardly use it. Whoever wants to can version the `.md` on their own. Do not reintroduce it without being asked.
+- **Settings in the file, not the browser.** The aging pace travels with the board.
+- **Data outside the HTML.** The sample is in `data/template.md`; the page starts empty.
+- **Save straight to the file, without a local server.** A server would need a terminal, against principle 3.
+
+## Open ideas
+
+Suggested but not yet approved. Ask before implementing.
+
+- Team sharing without git, with everyone on the same board.
+- Aging pace per column.
+
+## What to check
+
+- Opening a card and saving without changes leaves the text identical, including with loose text, blank lines and code blocks.
+- Moving to an empty column, to the last column, and in a file with no final newline.
+- `since:` when creating, moving, reordering, editing and undoing.
+- `aging` in a file without a title and in a file with `---` frontmatter.
+- A CRLF file stays CRLF when saved and when downloaded.
+- Reloading the page keeps the draft and reconnects the file.
+- File changed outside: with nothing pending, with pending changes (all three modal answers), and with a card modal open.
+- Permission denied, file deleted, non-UTF-8 file, and a browser without `showOpenFilePicker`.
+- Light and dark themes, at 380 and 1280 px wide.
