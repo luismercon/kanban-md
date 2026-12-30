@@ -12,6 +12,7 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 - **You own the file.** The board is plain text, readable and editable without this project.
 - **Nothing to install.** It's one HTML page, with no account or server.
 - **Stalled work shows.** Cards left in the same column count the days and turn yellow, orange, then red.
+- **Several boards.** Each file opens in its own tab.
 - **Private.** Board content never leaves your computer.
 - **Light and dark, English and Portuguese.** The board follows your browser, or you choose in **More**.
 
@@ -23,14 +24,16 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 
 Click a card to edit its Markdown right on the board; clicking outside saves it.
 
+To work on more than one board, click **+** or **Open .md**: each file gets its own tab. Closing a tab leaves its file where it is. To find a file again, **More > Show file location** opens the file window in its folder (Chrome and Edge).
+
 The save state is next to the file name. When something needs your attention, a button appears beside it:
 
-| Button       | What happened                                        |
-| ------------ | ---------------------------------------------------- |
-| Reconnect    | The browser needs your permission again              |
-| Save to file | The board doesn't have a file yet                    |
-| Try again    | Saving failed; another program may be using the file |
-| Download .md | The browser can't save straight to the file          |
+| Button       | What happened                                         |
+| ------------ | ----------------------------------------------------- |
+| Reconnect    | The browser needs your permission again, file by file |
+| Save to file | The board doesn't have a file yet                     |
+| Try again    | Saving failed; another program may be using the file  |
+| Download .md | The browser can't save straight to the file           |
 
 Each browser keeps its own draft. Save or download the board before switching browsers.
 

@@ -376,6 +376,7 @@
         <div id="menu" popover>
           <button id="copy">Copy Markdown</button>
           <button id="save" hidden>Download .md</button>
+          <button id="place" hidden>Show file location</button>
           <button id="age">Aging</button>
           <fieldset>
             <legend>Theme</legend>
@@ -400,6 +401,86 @@
         <p id="msg" role="status"></p>
       </div>
     </header>
+
+    <style>
+      #tabs {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        padding: 6px 20px;
+        border-bottom: 1px solid var(--line);
+      }
+      #tablist {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        padding: 2px; /* room for the focus ring */
+      }
+      #tablist span {
+        flex: none;
+        display: flex;
+        max-width: min(240px, 60vw);
+        border-radius: 8px;
+      }
+      #tabs button {
+        min-height: calc(var(--h) - 4px);
+        border-color: transparent;
+        background: transparent;
+        color: var(--soft);
+      }
+      #tabs button:hover {
+        background: var(--col);
+        color: var(--ink);
+      }
+      #tablist span:has([aria-selected='true']) {
+        background: var(--tagbg);
+      }
+      #tablist [aria-selected='true'],
+      #tablist [aria-selected='true']:hover {
+        background: transparent;
+        color: var(--tag);
+      }
+      #tablist [role='tab'] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* Changes that aren't in the file, or no access to it */
+      #tablist .hot::before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-right: 7px;
+        border-radius: 50%;
+        background: var(--hot);
+      }
+      #tabs button:has(svg) {
+        flex: none;
+        width: var(--h);
+        padding: 0;
+      }
+      #tabs svg {
+        width: 13px;
+        vertical-align: -2px;
+      }
+      #tablist [data-close] {
+        color: var(--tag);
+      }
+      @media (pointer: coarse), (max-width: 600px) {
+        #tabs {
+          padding: 6px 16px;
+        }
+        #tablist {
+          scrollbar-width: none; /* it would cover the tabs; they scroll by touch */
+        }
+      }
+    </style>
+    <div id="tabs" hidden>
+      <div id="tablist" role="tablist" aria-label="Open boards"></div>
+      <button id="newtab" aria-label="New tab"></button>
+    </div>
 
     <style>
       main {
@@ -1190,6 +1271,22 @@
           </li>
         </ul>
 
+        <h2>Several boards</h2>
+        <p>
+          Each file opens in its own tab, below the buttons. “+” starts another board, and “Open
+          .md” opens another file. A dot on a tab means it has changes that are not in the file, or
+          that the file needs “Reconnect”.
+        </p>
+        <p>
+          “×”, or Delete with the tab focused, closes the tab and leaves the file where it is. The
+          open tabs are remembered by this browser.
+        </p>
+        <p>
+          Lost track of a file? “Show file location”, in “More”, opens the file window in its
+          folder. The browser doesn't tell the page the path, so the board can't write it on screen.
+          This works in Chrome and Edge.
+        </p>
+
         <h2>Saving</h2>
         <p>
           <strong>Use Chrome or Edge on a computer.</strong> There, open the file with “Open .md”
@@ -1199,7 +1296,8 @@
         <ul>
           <li>
             <strong>It says “Not saved”:</strong> use the button beside it. “Reconnect” resumes
-            saving to the file; “Save to file” creates one for a board made here.
+            saving to the file; “Save to file” creates one for a board made here. After the browser
+            restarts, more than one tab may need “Reconnect”.
           </li>
           <li>
             <strong>In Brave, Firefox and Safari:</strong> the browser doesn't let the page write to
@@ -1453,10 +1551,10 @@
     </dialog>
 
     <style>
-      #cfd p {
+      :is(#cfd, #cld) p {
         margin: 0 0 16px;
       }
-      #cfd .a :first-child {
+      :is(#cfd, #cld) .a :first-child {
         color: inherit;
       }
     </style>
@@ -1468,6 +1566,16 @@
           <button value="">Cancel</button>
           <button value="file">Use the file</button>
           <button value="board">Use the board on screen</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="cld" aria-labelledby="clh" aria-describedby="clt">
+      <form method="dialog">
+        <h2 id="clh">Close this board?</h2>
+        <p id="clt"></p>
+        <div class="a">
+          <button value="">Cancel</button>
+          <button value="close">Close and discard</button>
         </div>
       </form>
     </dialog>
@@ -1592,6 +1700,7 @@
           ...m.cols.flatMap((c) => [c.head, ...c.items.flatMap((i) => i.lines)]),
         ];
         const cards = (c) => c.items.filter((i) => i.card);
+        const titleOf = (m) => m.pre.find((l) => /^#\s+\S/.test(l))?.replace(/^#\s+/, '');
         function info(card) {
           const [, bul, x, rest] = CARD.exec(card.lines[0]),
             r = {
@@ -1761,14 +1870,48 @@
           stuck = false, // the last save failed
           timer = 0,
           queue = Promise.resolve();
+        // Open boards. The variables above are the one on screen; the others wait here, complete.
+        const fresh = (o) => ({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+          text: '',
+          name: 'board.md',
+          eol: '\n',
+          hist: [],
+          picked: new Set(),
+          q: '', // text filter
+          handle: null,
+          linked: false,
+          asks: false, // the browser wants permission again since the page was loaded
+          seen: 0,
+          dirty: false,
+          stuck: false,
+          ...o,
+        });
+        let tab = fresh({ id: '0' }),
+          tabs = [tab];
+        const keepTab = () =>
+          Object.assign(
+            tab,
+            { text, name, eol, hist, picked, handle, linked, seen, dirty, stuck },
+            {
+              q: $('q').value,
+            },
+          );
         const say = (s) => ($('msg').textContent = s);
-        const store = () => {
+        // Drafts: one key per board, and one with the order of the tabs
+        const TABS = 'kanban-md-tabs';
+        function keep(key, v) {
           try {
-            localStorage.setItem(KEY, JSON.stringify({ text, name, eol, dirty, seen }));
+            localStorage.setItem(key, JSON.stringify(v));
+            return true;
           } catch {
-            // no space or blocked: the board carries on without a draft
+            return false; // no space or blocked: the board carries on without a draft
           }
-        };
+        }
+        const draft = ({ id, text, name, eol, dirty, seen }) =>
+          keep(KEY + ':' + id, { text, name, eol, dirty, seen });
+        const order = () => keep(TABS, { ids: tabs.map((t) => t.id), at: tab.id });
+        const store = () => draft(keepTab());
         function set(t, o = {}) {
           if (t !== text && !o.keep) {
             hist.push(text);
@@ -1970,15 +2113,14 @@
             '',
             'M2.5 4.5h11M6 4.500V2.500h4v2M4 4.500l.6 9h6.800l.6-9M6.700 7v4M9.300 7v4',
           );
+        const CROSS = icon('', 'M4 4l8 8M12 4l-8 8');
         function draw() {
           const refocus = holdFocus();
           drawTags();
           const lim = ages();
           const pos = [...document.querySelectorAll('.list')].map((e) => e.scrollTop),
             q = query();
-          $('title').textContent = (
-            model.pre.find((l) => /^#\s+\S/.test(l)) || '# ' + tr('Untitled board')
-          ).replace(/^#\s+/, '');
+          $('title').textContent = titleOf(model) || tr('Untitled board');
           $('undo').disabled = !hist.length;
           $('board').innerHTML =
             (model.cols.length
@@ -2573,7 +2715,8 @@
         // ---------- File
         // The .md on disk is the truth. The draft holds what hasn't reached it yet, and nothing is
         // written over a change made outside the board without asking.
-        const busy = () => drag || writing || document.querySelector('dialog[open]');
+        const held = () => drag || document.querySelector('dialog[open]'),
+          busy = () => writing || held();
         const enqueue = (job) => (queue = queue.then(job).catch(failed)); // one operation at a time
         const sync = () => enqueue(syncNow);
         function schedule() {
@@ -2598,7 +2741,9 @@
             : some && dirty && (direct ? 'Save to file' : !$('save').hidden && 'Download .md');
           $('link').hidden = !act;
           $('link').textContent = tr(act || '');
+          $('place').hidden = !handle;
           $('nob').hidden = !copies || !dirty || !some;
+          drawTabs();
         }
         function failed(e) {
           if (/NotAllowed|NotFound/.test(e.name)) linked = false;
@@ -2641,10 +2786,9 @@
               ? tr('This file is not in UTF-8. Convert it before opening.')
               : tr("Couldn't read this file."),
           );
-        // Resolves to 'file', 'board' or '' (canceled)
-        function choose(msg) {
-          const d = $('cfd');
-          $('cft').textContent = msg;
+        // Resolves to the value of the button: 'file', 'board', 'close' or '' (canceled)
+        function choose(msg, d = $('cfd')) {
+          d.querySelector('p').textContent = msg;
           d.returnValue = '';
           d.showModal();
           return new Promise((ok) => (d.onclose = () => ok(d.returnValue)));
@@ -2715,49 +2859,218 @@
               t.onabort = () => (o.result.close(), no(t.error));
             };
           });
-        const remember = (h) =>
-          db('readwrite', (s) => (h ? s.put(h, 'handle') : s.delete('handle'))).catch(() => {});
-        const recall = () => db('readonly', (s) => s.get('handle')).catch(() => null);
+        const remember = (id, h) =>
+          db('readwrite', (s) => (h ? s.put(h, id) : s.delete(id))).catch(() => {});
+        const recall = (id) => db('readonly', (s) => s.get(id)).catch(() => null);
+        const same = (a, b) => a?.isSameEntry(b).catch(() => false);
         const permit = (h) =>
           h.requestPermission({ mode: 'readwrite' }).then(
             (p) => p === 'granted',
             () => false,
           );
 
+        // ---------- Tabs
+        // Boards change places only inside the queue, where files are also read and written, so a
+        // save always ends in the file of the board it came from.
+        const blank = (t) => !t.text.trim() && !t.handle;
+        let shown = ''; // the tabs as last drawn
+        function drawTabs() {
+          keepTab();
+          $('tabs').hidden = $('main').hidden || (tabs.length === 1 && blank(tab));
+          $('newtab').title = tr('New tab');
+          const html = tabs
+            .map((t) => {
+              const on = t === tab,
+                label = blank(t)
+                  ? tr('New board')
+                  : titleOf(on ? model : (t.model ??= parse(t.text))) || t.name,
+                // While a save is on its way there is nothing to warn about
+                hot =
+                  t.handle && !t.linked
+                    ? tr('No access to file')
+                    : t.dirty && !blank(t) && (!t.linked || t.stuck)
+                      ? tr('Not saved')
+                      : '',
+                tip = [label, blank(t) ? '' : t.name, hot].filter(Boolean).join(' · ');
+              return (
+                `<span role="presentation"><button role="tab" data-tab="${t.id}" aria-selected="${on}" ` +
+                `aria-controls="board" tabindex="${on ? 0 : -1}" class="${hot ? 'hot' : ''}" title="${esc(tip)}"` +
+                `${hot ? ` aria-label="${esc(label + ', ' + hot)}"` : ''}>${esc(label)}</button>` +
+                (on
+                  ? `<button data-close title="${tr('Close tab')}" aria-label="${tr('Close tab')}">${CROSS}</button>`
+                  : '') +
+                '</span>'
+              );
+            })
+            .join('');
+          if (html === shown) return; // replacing a tab under the mouse would lose the click
+          shown = html;
+          const e = document.activeElement,
+            had = e?.closest('#tablist') && (e.dataset.tab || tab.id);
+          $('tablist').innerHTML = html;
+          if (had) focusTab(had);
+        }
+        const focusTab = (id = tab.id) =>
+          ($('tablist').querySelector(`[data-tab="${id}"]`) || $('newtab')).focus();
+        // Puts a board on screen. Whoever calls it has already kept the previous one.
+        function showTab(t) {
+          tab = t;
+          ({ text, name, eol, hist, picked, handle, linked, seen, dirty, stuck } = t);
+          delete t.model;
+          model = parse(text);
+          typing = 0;
+          $('q').value = t.q;
+          $('md').value = text;
+          $('board').innerHTML = ''; // or draw would keep the scroll of the previous board
+          $('board').scrollLeft = $('scroll').scrollTop = 0;
+          draw();
+          paint();
+          status();
+          order();
+          say(handle && !linked ? tr('Click Reconnect to resume saving to {0}.', name) : '');
+          $('tablist')
+            .querySelector('[aria-selected="true"]')
+            .parentElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+        // Finishes with the board on screen: what is being written goes to the card, and pending
+        // changes to the file. What can't be saved stays in the draft. False: not a good moment.
+        async function settle() {
+          for (let tried = false; ; tried = true) {
+            if (held()) return false;
+            if (writing) saveCard();
+            if (tried && !(dirty && linked && !stuck)) return true;
+            await syncNow().catch(failed);
+          }
+        }
+        // Inside the queue, after settle
+        function turn(t) {
+          keepTab();
+          if (!tabs.includes(t)) tabs.push(t);
+          showTab(t);
+        }
+        const go = (t) =>
+          enqueue(async () => {
+            if (t === tab || !tabs.includes(t) || !(await settle())) return;
+            turn(t);
+            await syncNow();
+          });
+        const another = () =>
+          enqueue(async () => {
+            if (!(await settle())) return;
+            keepTab();
+            turn(tabs.find(blank) || fresh());
+            store();
+            $('board').querySelector('.hello .go')?.focus();
+          });
+        const shut = (t) =>
+          enqueue(async () => {
+            if (!tabs.includes(t)) return;
+            if (t === tab || t.dirty) {
+              if (!(await settle())) return;
+              if (t !== tab) {
+                turn(t); // to see what the question is about
+                if (!(await settle())) return;
+              }
+              const msg = tr(
+                '{0} has changes that are not in a file. Closing discards them.',
+                titleOf(model) || name,
+              );
+              if (dirty && !blank(keepTab()) && !(await choose(msg, $('cld')))) return;
+            }
+            const i = tabs.indexOf(t);
+            tabs.splice(i, 1);
+            try {
+              localStorage.removeItem(KEY + ':' + t.id);
+            } catch {
+              // storage blocked: there was no draft
+            }
+            await remember(t.id, null);
+            if (!tabs.length) tabs.push(fresh());
+            if (t === tab) showTab(tabs[Math.min(i, tabs.length - 1)]);
+            else {
+              order();
+              drawTabs();
+            }
+            if ($('tabs').hidden) $('board').querySelector('.hello .go')?.focus();
+            else focusTab();
+            await syncNow();
+          });
+        const tabOf = (e) => tabs.find((t) => t.id === e.target.closest('[data-tab]')?.dataset.tab);
+        $('newtab').innerHTML = icon('', 'M8 2v12M2 8h12');
+        $('newtab').onclick = another;
+        $('tablist').onclick = (e) => {
+          if (e.target.closest('[data-close]')) return shut(tab);
+          const t = tabOf(e);
+          if (t) go(t);
+        };
+        $('tablist').onkeydown = (e) => {
+          const t = tabOf(e);
+          if (!t || e.altKey || e.ctrlKey || e.metaKey) return;
+          const i = tabs.indexOf(t),
+            n = tabs.length,
+            to = { ArrowLeft: i - 1 + n, ArrowRight: i + 1, Home: 0, End: n - 1 }[e.key];
+          if (e.key === 'Delete') shut(t);
+          else if (to === undefined) return;
+          else focusTab(tabs[to % n].id);
+          e.preventDefault();
+        };
+
+        // A file goes to a tab of its own, or to the one on screen if it is blank
+        function land() {
+          if (!blank(keepTab())) turn(fresh());
+          hist = []; // undo must not carry one file's board into another
+        }
+        const allowed = (h) =>
+          h.queryPermission({ mode: 'readwrite' }).then(
+            (p) => p === 'granted',
+            () => false,
+          );
         // Opens a file and starts saving to it (Chrome and Edge)
         async function connect(h) {
           const granted = await permit(h); // before the queue, while the click still counts
           await enqueue(async () => {
-            await syncNow().catch(() => {}); // whatever is still unsaved in the previous file
+            if (!(await settle())) return;
+            for (const t of tabs)
+              if (await same(t.handle, h)) {
+                if (t !== tab) turn(t);
+                if (granted) {
+                  linked = true;
+                  tab.asks = stuck = false;
+                }
+                status();
+                await syncNow();
+                if (linked) opened();
+                return;
+              }
             let d, n;
             try {
               d = await read(await h.getFile());
             } catch (e) {
               return unreadable(e);
             }
-            const pick =
-              dirty && text.trim() && d.raw !== out()
-                ? await choose(
-                    tr(
-                      'The board on screen has changes that are not in {0}. Using the board on screen replaces the contents of {0}.',
-                      d.name,
-                    ),
-                  )
-                : 'clean';
+            // The board on screen lost its file and this may be it, from another folder
+            const lost = dirty && handle && !linked && name === d.name,
+              pick =
+                lost && text.trim() && d.raw !== out()
+                  ? await choose(
+                      tr(
+                        'The board on screen has changes that are not in {0}. Using the board on screen replaces the contents of {0}.',
+                        d.name,
+                      ),
+                    )
+                  : 'clean';
             if (!pick) return;
+            if (!lost) land();
             handle = h;
             linked = granted;
-            stuck = false;
+            tab.asks = stuck = false;
             $('q').value = '';
             picked.clear();
             if (pick === 'board') {
               ({ eol, name, seen } = d);
               set(text);
-            } else {
-              hist = []; // undo must not carry one file's board into another
-              n = adopt(d, pick === 'clean');
-            }
-            await remember(h);
+            } else n = adopt(d, pick === 'clean');
+            await remember(tab.id, h);
             if (!granted) return say(tr('No permission to save to {0}. Use Reconnect.', name));
             await syncNow();
             opened(n);
@@ -2767,19 +3080,22 @@
         function load(f) {
           if (!f) return;
           return enqueue(async () => {
-            await syncNow().catch(() => {});
+            if (!(await settle())) return;
             let d;
             try {
               d = await read(f);
             } catch (e) {
               return unreadable(e);
             }
-            handle = null;
-            linked = false;
-            await remember(null);
-            $('q').value = '';
-            picked.clear();
-            opened(adopt(d));
+            keepTab();
+            const was = fill(d.text).t,
+              t = tabs.find((t) => t.name === d.name && t.eol === d.eol && t.text === was);
+            if (t) {
+              if (t !== tab) turn(t);
+              return opened();
+            }
+            land();
+            opened(adopt(d, true));
           });
         }
         const direct = !window.claude?.use && 'showOpenFilePicker' in window,
@@ -2788,6 +3104,7 @@
         document.body.classList.toggle('copies', copies);
         // A board made here, with no file yet: creates one and starts saving to it
         async function saveAs() {
+          const t = tab;
           let h;
           try {
             h = await showSaveFilePicker({ suggestedName: name, types: TYPES });
@@ -2797,26 +3114,39 @@
             return;
           }
           await enqueue(async () => {
+            if (t !== tab) return;
+            // Replaced the file of another tab: that board stays open, now without a file
+            for (const o of tabs)
+              if (o !== tab && (await same(o.handle, h))) {
+                Object.assign(o, { handle: null, linked: false, dirty: true });
+                draft(o);
+                await remember(o.id, null);
+              }
             seen = (await h.getFile()).lastModified;
             handle = h;
             linked = dirty = true;
             stuck = false;
             name = h.name;
-            await remember(h);
+            await remember(tab.id, h);
             await syncNow();
             say(tr('{0} created. From now on, changes save to it automatically.', name));
           });
         }
+        // The page can't know a file's folder, but the browser can open its window there
         $('open').onclick = async () => {
           if (!direct) return $('file').click();
           let h;
           try {
-            [h] = await showOpenFilePicker({ types: TYPES });
+            [h] = await showOpenFilePicker({ types: TYPES, ...(handle && { startIn: handle }) });
           } catch (e) {
             if (e.name !== 'AbortError') $('file').click();
             return;
           }
           connect(h);
+        };
+        $('place').onclick = () => {
+          say(tr('The window opens in the folder where {0} is. Close it to come back.', name));
+          $('open').click();
         };
         $('file').onchange = (e) => {
           load(e.target.files[0]);
@@ -2824,12 +3154,23 @@
         };
         $('link').onclick = async () => {
           if (!handle) return direct ? saveAs() : $('save').click();
-          if (!(await permit(handle))) return say(tr('No permission to access {0}.', name));
-          say(linked ? '' : tr('{0} reconnected.', name));
-          linked = true;
-          stuck = false;
-          status();
-          sync();
+          const t = tab,
+            ok = await permit(handle);
+          enqueue(async () => {
+            if (t !== tab) return; // another tab was chosen in the meantime
+            if (!ok) return say(tr('No permission to access {0}.', name));
+            say(linked ? '' : tr('{0} reconnected.', name));
+            linked = true;
+            t.asks = stuck = false;
+            // The browser may have given back the other files with the same answer
+            for (const o of tabs)
+              if (o.asks && (await allowed(o.handle))) {
+                o.linked = true;
+                o.asks = false;
+              }
+            status();
+            await syncNow();
+          });
         };
         addEventListener('dragover', (e) => {
           if ([...e.dataTransfer.types].includes('Files')) e.preventDefault();
@@ -2910,6 +3251,7 @@
               .querySelector('h1')
               .focus();
           else if (back) $('help').focus();
+          drawTabs();
         }
         $('langs').hidden = !Object.keys(LANGS).length;
         $('langs').querySelector('.pick').innerHTML = [['en', 'English']]
@@ -2934,35 +3276,90 @@
         addEventListener('hashchange', route);
         route();
 
-        const start = async (d) => {
-          let s = d?.text !== undefined ? d : null;
-          if (!s)
+        const start = (d) => {
+          const load = (key) => {
             try {
-              s = JSON.parse(localStorage.getItem(KEY));
+              return JSON.parse(localStorage.getItem(key));
             } catch {
-              // unreadable draft: start empty
+              return null; // unreadable draft: ignore it
             }
-          if (s) {
-            ({ text, name } = s);
-            eol = s.eol || '\n';
-            seen = s.seen || 0;
-            dirty = s.dirty ?? !!text.trim(); // drafts without this field were never saved to a file
+          };
+          // A draft as a tab. Those without `dirty` were never saved to a file
+          const back = (s, id) => {
+            const old = s?.text || '',
+              t = fill(old).t;
+            return fresh({
+              ...(id && { id }),
+              text: t,
+              name: s?.name || 'board.md',
+              eol: s?.eol || '\n',
+              seen: s?.seen || 0,
+              dirty: (s?.dirty ?? !!old.trim()) || t !== old,
+            });
+          };
+          let at;
+          const given = d?.tabs || (d?.text !== undefined ? [d] : null);
+          if (given) {
+            tabs = given.map((s) => back(s, s.id));
+            at = d.at || 0;
+          } else {
+            const list = load(TABS),
+              ids = Array.isArray(list?.ids) ? list.ids : [];
+            tabs = ids.map((id) => back(load(KEY + ':' + id), id));
+            // Drafts missing from the list, as when two windows were open
+            try {
+              for (const key of Object.keys(localStorage)) {
+                const id = key.startsWith(KEY + ':') && key.slice(KEY.length + 1);
+                if (!id || ids.includes(id)) continue;
+                const t = back(load(key), id);
+                if (t.text.trim()) tabs.push(t);
+              }
+            } catch {
+              // storage blocked
+            }
+            // Before tabs there was a single draft, under KEY
+            const old = load(KEY);
+            if (!tabs.length || (old && !tabs.some((t) => t.id === '0')))
+              tabs.unshift(back(old, '0'));
+            at = tabs.findIndex((t) => t.id === list?.at);
           }
-          set(fill(text).t, { keep: true });
+          showTab(tabs[at] || tabs[0]);
+          const kept = tabs.map(draft).every(Boolean) && order();
+          if (kept && !given) localStorage.removeItem(KEY);
           say(text ? tr('Drag cards or edit the Markdown: each updates the other.') : '');
-          const h = direct && (await recall());
-          if (!h || handle) return;
-          const p = await h.queryPermission({ mode: 'readwrite' }).catch(() => '');
-          if (handle) return; // another file was opened in the meantime
-          handle = h;
-          linked = p === 'granted';
-          if (!text) name = h.name;
-          status();
-          if (linked) sync();
-          else say(tr('Click Reconnect to resume saving to {0}.', h.name));
+          if (!direct) return;
+          enqueue(async () => {
+            for (const t of tabs) {
+              let h = await recall(t.id);
+              if (!h && t.id === '0' && (h = await recall('handle'))) {
+                await remember('0', h);
+                await remember('handle', null);
+              }
+              if (!h) continue;
+              const ok = await allowed(h);
+              t.asks = !ok;
+              if (t === tab) {
+                handle = h;
+                linked = ok;
+                if (!text) name = h.name;
+              } else {
+                Object.assign(t, { handle: h, linked: ok });
+                if (!t.text) t.name = h.name;
+              }
+            }
+            status();
+            if (linked) await syncNow();
+            else if (handle) say(tr('Click Reconnect to resume saving to {0}.', name));
+          });
         };
         const hot = window.claude?.hot;
-        hot?.snapshot?.(() => ({ text, name, eol }));
+        hot?.snapshot?.(() => {
+          keepTab();
+          return {
+            tabs: tabs.map(({ id, text, name, eol }) => ({ id, text, name, eol })),
+            at: tabs.indexOf(tab),
+          };
+        });
         hot?.ready ? hot.ready(start) : start(hot?.data);
       }
     </script>

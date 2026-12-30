@@ -17,6 +17,9 @@ window.LANGS['pt-BR'] = {
     More: 'Mais',
     'Copy Markdown': 'Copiar Markdown',
     'Download .md': 'Baixar .md',
+    'Show file location': 'Mostrar local do arquivo',
+    'The window opens in the folder where {0} is. Close it to come back.':
+      'A janela abre na pasta onde está {0}. Feche-a para voltar.',
     Aging: 'Envelhecimento',
     Theme: 'Tema',
     System: 'Sistema',
@@ -66,6 +69,14 @@ window.LANGS['pt-BR'] = {
     'Which version do you want to keep?': 'Qual versão manter?',
     'Use the file': 'Usar o arquivo',
     'Use the board on screen': 'Usar o quadro da tela',
+    'Open boards': 'Quadros abertos',
+    'New tab': 'Nova aba',
+    'New board': 'Novo quadro',
+    'Close tab': 'Fechar aba',
+    'Close this board?': 'Fechar este quadro?',
+    'Close and discard': 'Fechar e descartar',
+    '{0} has changes that are not in a file. Closing discards them.':
+      '{0} tem mudanças que não estão em um arquivo. Fechar descarta essas mudanças.',
     'There is an unclosed code block. Close it in the Markdown before moving.':
       'Há um bloco de código sem fechamento. Feche-o no Markdown antes de mover.',
     'High priority': 'Prioridade alta',
@@ -338,6 +349,22 @@ window.LANGS['pt-BR'] = {
   </li>
 </ul>
 
+<h2>Vários quadros</h2>
+<p>
+  Cada arquivo abre em uma aba própria, abaixo dos botões. “+” começa outro quadro, e
+  “Abrir .md” abre outro arquivo. Um ponto na aba indica mudanças que não estão no arquivo
+  ou um arquivo que precisa de “Reconectar”.
+</p>
+<p>
+  “×”, ou Delete com a aba em foco, fecha a aba e deixa o arquivo onde está. As abas
+  abertas ficam guardadas neste navegador.
+</p>
+<p>
+  Não lembra onde está um arquivo? “Mostrar local do arquivo”, em “Mais”, abre a janela de
+  arquivos na pasta dele. O navegador não informa o caminho à página, então o quadro não
+  consegue mostrá-lo na tela. Funciona no Chrome e no Edge.
+</p>
+
 <h2>Salvar</h2>
 <p>
   <strong>Use o Chrome ou o Edge no computador.</strong> Neles, abra o arquivo com “Abrir
@@ -347,7 +374,8 @@ window.LANGS['pt-BR'] = {
 <ul>
   <li>
     <strong>Aparece “Não salvo”:</strong> use o botão ao lado do aviso. “Reconectar” volta
-    a gravar no arquivo; “Salvar em arquivo” cria um para um quadro feito aqui.
+    a gravar no arquivo; “Salvar em arquivo” cria um para um quadro feito aqui. Depois de
+    reiniciar o navegador, mais de uma aba pode precisar de “Reconectar”.
   </li>
   <li>
     <strong>No Brave, no Firefox e no Safari:</strong> o navegador não deixa a página
