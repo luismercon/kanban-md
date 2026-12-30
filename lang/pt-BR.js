@@ -47,6 +47,10 @@ window.LANGS['pt-BR'] = {
     Low: 'Baixa',
     'Due date': 'Prazo',
     'In column since': 'Na coluna desde',
+    'Left from': 'Saiu de',
+    Exits: 'Saídas',
+    'From {0}': 'Saiu de {0}',
+    'From {0}, {1}': 'Saiu de {0}, {1}',
     'Description and subtasks (Markdown)': 'Descrição e subtarefas (Markdown)',
     Delete: 'Excluir',
     Cancel: 'Cancelar',
@@ -240,6 +244,10 @@ window.LANGS['pt-BR'] = {
         é bloqueado.
       </td>
     </tr>
+    <tr>
+      <td><code>## Coluna (exit)</code></td>
+      <td>Criar uma saída, na faixa abaixo do quadro. Veja “Saídas”.</td>
+    </tr>
   </tbody>
 </table>
 <p>
@@ -286,6 +294,10 @@ window.LANGS['pt-BR'] = {
         Registrar quando o card entrou na coluna. O quadro escreve esta data sozinho.
       </td>
     </tr>
+    <tr>
+      <td><code>from:"Em andamento"</code></td>
+      <td>Registrar de que etapa veio um card que está em uma saída. O quadro também escreve.</td>
+    </tr>
   </tbody>
 </table>
 
@@ -305,6 +317,19 @@ window.LANGS['pt-BR'] = {
   Colunas com nome iniciado por Concluído, Feito, Pronto ou Done marcam o card com
   <code>[x]</code> quando ele entra e desmarcam quando ele sai. Os nomes em inglês
   Complete e Finished também valem.
+</p>
+
+<h2>Saídas</h2>
+<p>
+  Nem todo trabalho vai direto da primeira à última coluna. Para cards que podem sair em
+  qualquer etapa, como os bloqueados ou cancelados, escreva <code>(exit)</code> depois do nome
+  da coluna, no Markdown ou em “Nova coluna”: <code>Bloqueado (exit)</code>.
+</p>
+<p>
+  As saídas ficam em uma faixa abaixo do quadro. Solte ali um card de qualquer etapa e
+  arraste-o de volta para qualquer etapa quando ele retornar. Clique em uma saída para ver os
+  cards. Cada card guarda a etapa de onde saiu, e a saída mostra a contagem. Cards em uma saída
+  não envelhecem.
 </p>
 
 <h2>Envelhecimento</h2>
@@ -327,7 +352,8 @@ window.LANGS['pt-BR'] = {
 <ul>
   <li>
     <strong>Mover:</strong> arraste o card ou use Alt + setas com ele em foco. No celular,
-    abra o card, toque em “Todos os campos” e troque a coluna.
+    ou para chegar a uma saída pelo teclado, abra o card, escolha “Todos os campos” e troque a
+    coluna.
   </li>
   <li>
     <strong>Editar ou excluir:</strong> clique no card, ou aperte Enter com ele em foco, e
@@ -433,6 +459,10 @@ window.LANGS['pt-BR'] = {
     format: `
 <li><code># Título</code> dá nome ao quadro</li>
 <li><code>## Coluna (limit: 3)</code> cria uma coluna; o limite é opcional</li>
+<li>
+  <code>## Coluna (exit)</code> põe a coluna na faixa abaixo do quadro, para cards que saem do
+  fluxo principal; <code>from:"A fazer"</code>, anotado pelo quadro, é a etapa de onde saíram
+</li>
 <li><code>- [ ] Card #tag !high due:2027-01-15</code></li>
 <li>
   <code>since:2026-12-30</code> é a entrada na coluna, anotada pelo quadro; sem ela, a

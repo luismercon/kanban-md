@@ -12,6 +12,7 @@ A personal Kanban board that lives in a single Markdown file. Move a card and th
 - **You own the file.** The board is plain text, readable and editable without this project.
 - **Nothing to install.** It's one HTML page, with no account or server.
 - **Stalled work shows.** Cards left in the same column count the days and turn yellow, orange, then red.
+- **Not only a straight line.** Cards can leave for an exit, such as Blocked or Cancelled, from any stage, and rejoin at any other.
 - **Several boards.** Each file opens in its own tab.
 - **Private.** Board content never leaves your computer.
 - **Light and dark, English and Portuguese.** The board follows your browser, or you choose in **More**.
@@ -84,12 +85,27 @@ To create the shortcut by hand, right-click the desktop, choose **New > Shortcut
 | Write                       | To                                                             |
 | --------------------------- | -------------------------------------------------------------- |
 | `## Column (limit: 2)`      | Create a column; the limit is optional                         |
+| `## Column (exit)`          | Create an exit, in the lane below the board                    |
 | `- [ ] Title`               | Create a card; indented lines below it are its description     |
 | `#design`                   | Add a tag                                                      |
 | `!high`, `!medium`, `!low`  | Set the priority                                               |
 | `due:2027-01-05`            | Set the due date                                               |
 | `since:2026-12-30`          | Record when the card entered the column; the board writes this |
+| `from:"In progress"`        | Record the stage a card in an exit left; the board writes this |
 | `<!-- aging: 7, 14, 30 -->` | Set the days for each aging stage; `off` turns aging off       |
+
+### Exits
+
+Some work leaves the main line: it gets blocked, cancelled or rejected. Add `(exit)` to a column name, in the file or in **New column**, and that column moves to a lane below the board:
+
+<!-- prettier-ignore -->
+```markdown
+## Blocked (exit)
+
+- [ ] Payment form #site since:2026-12-30 from:"In progress"
+```
+
+Drop a card there from any stage, and drag it back to any stage when it rejoins. Each card keeps the stage it left, and the exit counts them. Click an exit to show its cards.
 
 The **Help** button on the board explains everything in more detail. There is a larger sample in [`data/template.md`](data/template.md).
 

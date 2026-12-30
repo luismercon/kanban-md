@@ -58,12 +58,14 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 |---|---|
 | `# Title` | Board name. The first one before the columns counts |
 | `## Column` | A column. `(limit: N)` is optional; `wip` is also accepted |
+| `## Column (exit)` | An exit: a column in the lane below the stages. Combines with `(limit: N)` in any order |
 | Unindented list item | A card. Accepts `-`, `*` or `+`, with or without `[ ]` |
 | Indented lines under the card | Description; an indented `- [ ]` is a subtask |
 | `#tag` | May repeat |
 | `!high`, `!medium`, `!low` | Priority |
 | `due:YYYY-MM-DD` | Due date |
 | `since:YYYY-MM-DD` | Day the card entered its current column |
+| `from:"Stage"` | Stage a card in an exit came from. Always in quotes, so a title with `from:Ana` stays as it is |
 | `<!-- aging: 7, 14, 30 -->` | Days for each aging stage, before the first column; `off` turns it off |
 
 `##` inside a code block (three backticks or `~~~`) does not create a column.
@@ -100,6 +102,14 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 - Those starting with "Done", "Complete" or "Finished", or with "Conclu", "Feito/a" or "Pronto/a", whatever the interface language.
 - Moving a card into one checks `[x]`; moving it out unchecks it.
 
+### Exits
+- Exits make a workflow non-linear: a card can leave from any stage and rejoin at any other. They are generic; the names and their meaning are the user's. A board without `(exit)` has no lane.
+- The lane is below the stages and always visible. Exits start folded, with the card count and how many came from each stage. Clicking the title, or Enter on it, shows the cards; a filter opens those with matches. What is unfolded is kept per tab while the page is open, never saved.
+- Moving a card from a stage to an exit writes `from:` and puts it at the top, or where it was dropped if the exit is unfolded. Between exits, `from:` stays; back in a stage, it is removed. `since:` changes as in any move, so in an exit it is the day the card entered it.
+- Cards in an exit don't age, don't show "Overdue" and don't get an automatic date. The checkbox doesn't change, unless the name is also that of a done column.
+- Alt + left/right keeps a card in its lane, because walking it to an exit would record the wrong stage. "Column", in "All fields", crosses lanes. Columns are reordered within their lane.
+- "Left from", in "All fields", corrects `from:`; it shows only for cards in an exit.
+
 ### Aging
 - A card sitting in the same column gets a soft tint in three stages: yellow, orange and red. The default is 7, 14 and 30 days.
 - The card also shows "N days", so the information doesn't depend on color alone.
@@ -129,8 +139,11 @@ Everything is in the `<script>` at the end of `kanban.html`, except the few line
 
 - `parse(text)` returns `{pre, cols: [{head, items}]}`. Every line of the file is kept in some block: `pre`, `head`, a card (`card: true`) or loose text. `flat(model)` joins it all back without loss. **Preserve that property.**
 - `info(card)` reads the metadata from the first line and `head(info)` rebuilds it. New metadata must go into both functions, the syntax highlighting in `tint`, the card modal, the "File format" help and the "Help" page.
+- `colInfo(col)` reads the column name, limit and `exit`. `lane(col)` gives the columns shown with it, `rests` says whether its cards don't age, and `first` is where a card enters it without a chosen position.
+- `draw` puts the stages in `.flow` and the exits in `.exits`, so the order on screen can differ from the file. Find a column by its `data-c` (`colAt`, `focusCol`), never by its position in the DOM.
 - `draw` replaces the board's elements, so it puts keyboard focus back where it was (`holdFocus`). After saving or deleting a card, `focusAt(column, position)` picks the card or its nearest neighbor; `at` is the position `commit` last wrote.
 - `put` and `move` change the model; `commit(card)` turns it into text and calls `set`.
+- `moveInLane(col, before)` is how the interface reorders columns; it calls `moveCol`.
 - `moveCol(col, before)` reorders columns by moving whole blocks of lines. It keeps the blank lines at the end of the file in place and refuses a move that would leave an unclosed code block swallowing other columns. During a drag, `drag` is a card or a column (a column has `head`).
 - `set(text)` is the single point of change: it records undo, rebuilds the model, stores the draft, redraws with `draw` (board) and `paint` (editor), and schedules the save.
 - `stamp` writes `since:`, `fill` fills in cards without a date, and `ages` and `setAges` read and write the aging pace.
@@ -164,6 +177,8 @@ Conventions:
 - **Data outside the HTML.** The full sample is in `data/template.md`; the page starts empty. The only board text in the HTML is the short example behind "See an example".
 - **Save straight to the file, without a local server.** A server would need a terminal, against principle 3.
 
+- **Exits are a lane, not arrows.** A rejection or a block can happen at any stage, so drawing every branch would repeat the same arrow. The lane keeps the main line readable, and `from:` keeps the branch.
+- **A general board.** Exits, like everything else, must serve any kind of workflow. Nothing in the app may be specific to one use.
 - **Clean look instead of aging paper.** The author compared several directions and preferred the familiar one, in the spirit of Linear and Todoist, with a label and a soft tint on old cards. Do not bring the paper texture back without being asked.
 
 ## Open ideas
@@ -183,6 +198,7 @@ Suggested but not yet approved. Ask before implementing.
 - Keyboard focus after checking a subtask, saving, moving, deleting and undoing, also with a filter on.
 - First screen: create a board, save it to a new file, open the example and undo it.
 - Reordering columns: to the start, the middle and the end, with and without a final newline.
+- Exits: from every stage to a folded and an unfolded one, between exits, and back to another stage, by mouse and in "All fields"; exits first, in the middle and last in the file; stage names with quotes, spaces and `#`.
 - `since:` when creating, moving, reordering, editing and undoing.
 - `aging` in a file without a title and in a file with `---` frontmatter.
 - A CRLF file stays CRLF when saved and when downloaded.
