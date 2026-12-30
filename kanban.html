@@ -1545,7 +1545,7 @@
           $('tog').setAttribute('aria-expanded', on);
         };
         $('tog').onclick = () => panel($('src').hidden);
-        panel(innerWidth >= 600);
+        panel(false);
 
         const start = async (d) => {
           let s = d?.text !== undefined ? d : null;
