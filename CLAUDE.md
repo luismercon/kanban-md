@@ -65,7 +65,7 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 | `!high`, `!medium`, `!low` | Priority |
 | `due:YYYY-MM-DD` | Due date |
 | `link:https://…` | One web address, `http` or `https`. Anything else stays title text |
-| `energy:N` | Rating from 1 to 5. Any other value stays title text |
+| `energy:N` | Rating from 1 to 5, of a card or, on its line, of a subtask. Any other value stays text |
 | `since:YYYY-MM-DD` | Day the card entered its current column |
 | `from:"Stage"` | Stage a card in an exit came from. Always in quotes, so a title with `from:Ana` stays as it is |
 | `<!-- aging: 7, 14, 30 -->` | Days for each aging stage, before the first column; `off` turns it off |
@@ -85,7 +85,7 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 - `[text](https://…)`, or `http://`, in a title, description or subtask is a link that opens in a new tab (`inline`). Clicking it doesn't open the card or check the subtask.
 - The link and the energy stars sit right below the card title, above the description.
 - A card's link shows its site name and always opens in a new tab, never the card. In the modal, `https://` is added when missing (`address`); an address that can't be used shows a warning and keeps the modal open.
-- "Energy" is one optional rating for effort, energy and how the task felt. The user decides what 1 and 5 mean, and nothing asks for it. The card shows the stars only when rated.
+- "Energy" is one optional rating for effort, energy and how the task felt. The user decides what 1 and 5 mean, and nothing asks for it. The card shows the stars only when rated. A subtask has its own rating, written in the Markdown and independent of the card's.
 - A date that doesn't exist (`due:2026-02-31`) can't be shown by the date field: the modal warns about it and keeps the text until the user picks another date.
 - The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Show file location", "Aging", "Theme" and "Language".
 - "Theme" is System (default), Light or Dark. "Language" is English or Portuguese; without a choice, the board follows the browser and falls back to English. Both are preferences of the browser, not of the board: they live in `localStorage` (key `kanban-md-prefs`), never in the file.

@@ -742,7 +742,7 @@
       .meta.top {
         margin-top: 3px;
       }
-      .meta .stars {
+      .card .stars {
         color: var(--star);
         font-size: 15px;
         letter-spacing: 1px;
@@ -1076,7 +1076,7 @@
             <li><code>- [ ] Card #tag !high due:2027-01-15</code></li>
             <li>
               <code>link:https://example.com</code> adds a link and <code>energy:4</code> a rating
-              from 1 to 5, on the card's line
+              from 1 to 5, on the card's line; <code>energy:</code> also works on a subtask
             </li>
             <li>
               <code>since:2026-12-30</code> is when the card entered the column, written by the
@@ -1318,7 +1318,7 @@
               <td><code>energy:4</code></td>
               <td>
                 Rate the card from 1 to 5 stars: the effort, the energy it took and how it felt, in
-                one number. What 1 and 5 mean is up to you.
+                one number. What 1 and 5 mean is up to you. It works on a subtask's line too.
               </td>
             </tr>
             <tr>
@@ -1869,6 +1869,7 @@
         // Always in quotes: column names have spaces, and a title may say from:Ana
         const FROM = /\sfrom:"([^"]+)"(?=\s|$)/i;
         const LINK = /\slink:(https?:\/\/\S+)(?=\s|$)/i;
+        const ENERGY = /\senergy:([1-5])(?=\s|$)/i; // of a card or a subtask
         const DONE = new RegExp(
           `^(${['done', 'complete', 'finished', ...Object.values(LANGS).flatMap((l) => l.done)].join('|')})`,
           'i',
@@ -1950,7 +1951,7 @@
             .replace(/\s#([\p{L}\d_/-]+)(?=\s|$)/gu, (_, v) => (r.tags.push(v), ''))
             .replace(/\s!(high|medium|low)(?=\s|$)/i, (_, v) => ((r.prio = v.toLowerCase()), ''))
             .replace(/\sdue:(\d{4}-\d\d-\d\d)(?=\s|$)/i, (_, v) => ((r.due = v), ''))
-            .replace(/\senergy:([1-5])(?=\s|$)/i, (_, v) => ((r.energy = v), ''))
+            .replace(ENERGY, (_, v) => ((r.energy = v), ''))
             .replace(SINCE, (_, v) => ((r.since = v), ''))
             .trim();
           return r;
@@ -2235,6 +2236,14 @@
               '<a href="$2" target="_blank" rel="noopener" style="color:inherit">$1</a>',
             );
 
+        const starsHTML = (n) =>
+          `<span class="stars" role="img" aria-label="${tr('Energy: {0} of 5', n)}" title="${tr('Energy: {0} of 5', n)}">` +
+          `${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+        function subHTML(s) {
+          const n = ENERGY.exec(' ' + s)?.[1];
+          return n ? `${inline((' ' + s).replace(ENERGY, '').trim())} ${starsHTML(n)}` : inline(s);
+        }
+
         function cardHTML(k, ci, i, lim) {
           const r = info(k),
             n = days(r.since),
@@ -2248,16 +2257,14 @@
             if (s)
               subs +=
                 `<label><input type="checkbox" data-sub="${n + 1}"${/x/i.test(s[2]) ? ' checked' : ''}>` +
-                `<span>${inline(s[4])}</span></label>`;
+                `<span>${subHTML(s[4])}</span></label>`;
             else if (l.trim()) p.push(inline(l.trim()));
           });
           const top = [
             r.link &&
               `<a href="${esc(r.link)}" target="_blank" rel="noopener" draggable="false" title="${esc(r.link)}">` +
                 `${esc(new URL(r.link).host.replace(/^www\./, ''))}<span aria-hidden="true"> ↗</span></a>`,
-            r.energy &&
-              `<span class="stars" role="img" aria-label="${tr('Energy: {0} of 5', r.energy)}" title="${tr('Energy: {0} of 5', r.energy)}">` +
-                `${'★'.repeat(r.energy)}${'☆'.repeat(5 - r.energy)}</span>`,
+            r.energy && starsHTML(r.energy),
           ]
             .filter(Boolean)
             .join('');
@@ -2346,7 +2353,7 @@
 
 - [ ] Book the movers #move !high due:${ago(-5)} link:https://example.com/movers since:${ago(1)}
   Get quotes from **three companies**.
-  - [x] List the furniture
+  - [x] List the furniture energy:2
   - [ ] Compare prices
 - [ ] Update my address at the bank #paperwork since:${ago(9)}
 - [ ] Sell the old bookcase #furniture since:${ago(40)}
