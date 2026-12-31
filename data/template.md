@@ -20,7 +20,7 @@ Sample data. Copy this file to `data/markdown.md` and edit the copy.
 
 - [ ] Pricing page layout #design !high due:2027-01-05 link:https://example.com/pricing
   Three plans, with the middle one highlighted.
-  - [x] Draft energy:3
+  - [x] Draft date:2026-12-18 energy:3
   - [ ] Phone version
 - [ ] Contact form #site
 

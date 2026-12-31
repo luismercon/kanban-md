@@ -189,7 +189,7 @@ window.LANGS['pt-BR'] = {
 
 - [ ] Contratar o frete #mudança !high due:${ago(-5)} link:https://example.com/frete since:${ago(1)}
   Pedir orçamento a **três empresas**.
-  - [x] Listar os móveis energy:2
+  - [x] Listar os móveis date:${ago(1)} energy:2
   - [ ] Comparar os preços
 - [ ] Trocar o endereço no banco #documentos since:${ago(9)}
 - [ ] Vender a estante antiga #móveis since:${ago(40)}
@@ -310,6 +310,13 @@ window.LANGS['pt-BR'] = {
         Avaliar o card de 1 a 5 estrelas: o esforço, a energia gasta e a sensação que ficou, em
         um só número. O que 1 e 5 significam é você quem decide. Funciona também na linha de uma
         subtarefa.
+      </td>
+    </tr>
+    <tr>
+      <td><code>date:2026-12-30</code></td>
+      <td>
+        Mostrar uma data em uma subtarefa, como o dia de uma reunião, em ano-mês-dia. Só para
+        subtarefas.
       </td>
     </tr>
     <tr>
@@ -492,6 +499,9 @@ window.LANGS['pt-BR'] = {
 <li>
   <code>link:https://example.com</code> põe um link e <code>energy:4</code> uma nota de 1 a 5,
   na linha do card; <code>energy:</code> também funciona em uma subtarefa
+</li>
+<li>
+  <code>date:2026-12-30</code> em uma subtarefa mostra uma data, como o dia em que aconteceu
 </li>
 <li>
   <code>since:2026-12-30</code> é a entrada na coluna, anotada pelo quadro; sem ela, a

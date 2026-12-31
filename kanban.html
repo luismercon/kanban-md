@@ -742,6 +742,15 @@
       .meta.top {
         margin-top: 3px;
       }
+      .card time {
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: var(--tagbg);
+        color: var(--tag);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
       .card .stars {
         color: var(--star);
         font-size: 15px;
@@ -1079,6 +1088,9 @@
               from 1 to 5, on the card's line; <code>energy:</code> also works on a subtask
             </li>
             <li>
+              <code>date:2026-12-30</code> on a subtask shows a date, such as when it happened
+            </li>
+            <li>
               <code>since:2026-12-30</code> is when the card entered the column, written by the
               board; without it, counting starts today. Done cards don't age
             </li>
@@ -1319,6 +1331,13 @@
               <td>
                 Rate the card from 1 to 5 stars: the effort, the energy it took and how it felt, in
                 one number. What 1 and 5 mean is up to you. It works on a subtask's line too.
+              </td>
+            </tr>
+            <tr>
+              <td><code>date:2026-12-30</code></td>
+              <td>
+                Show a date on a subtask, such as the day of a meeting, as year-month-day. Only for
+                subtasks.
               </td>
             </tr>
             <tr>
@@ -1870,6 +1889,7 @@
         const FROM = /\sfrom:"([^"]+)"(?=\s|$)/i;
         const LINK = /\slink:(https?:\/\/\S+)(?=\s|$)/i;
         const ENERGY = /\senergy:([1-5])(?=\s|$)/i; // of a card or a subtask
+        const DATE = /\sdate:(\d{4}-\d\d-\d\d)(?=\s|$)/i; // of a subtask
         const DONE = new RegExp(
           `^(${['done', 'complete', 'finished', ...Object.values(LANGS).flatMap((l) => l.done)].join('|')})`,
           'i',
@@ -2240,8 +2260,14 @@
           `<span class="stars" role="img" aria-label="${tr('Energy: {0} of 5', n)}" title="${tr('Energy: {0} of 5', n)}">` +
           `${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
         function subHTML(s) {
-          const n = ENERGY.exec(' ' + s)?.[1];
-          return n ? `${inline((' ' + s).replace(ENERGY, '').trim())} ${starsHTML(n)}` : inline(s);
+          let n, d;
+          const text = (' ' + s)
+            .replace(ENERGY, (_, v) => ((n = v), ''))
+            .replace(DATE, (_, v) => ((d = v), ''))
+            .trim();
+          return [inline(text), d && `<time datetime="${d}">${day(d)}</time>`, n && starsHTML(n)]
+            .filter(Boolean)
+            .join(' ');
         }
 
         function cardHTML(k, ci, i, lim) {
@@ -2353,7 +2379,7 @@
 
 - [ ] Book the movers #move !high due:${ago(-5)} link:https://example.com/movers since:${ago(1)}
   Get quotes from **three companies**.
-  - [x] List the furniture energy:2
+  - [x] List the furniture date:${ago(1)} energy:2
   - [ ] Compare prices
 - [ ] Update my address at the bank #paperwork since:${ago(9)}
 - [ ] Sell the old bookcase #furniture since:${ago(40)}
@@ -2478,11 +2504,15 @@
           refocus();
         }
         // Colors the tags, priority, dates, link and energy of a line
-        const tint = (l) =>
-          esc(l).replace(
+        function tint(l) {
+          const s = esc(l).replace(
             /(^|\s)(from:&#34;.+?&#34;(?=\s|$)|link:https?:\/\/\S+|energy:[1-5](?=\s|$)|(?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
             '$1<span class="m">$2</span>',
           );
+          return SUB.test(l)
+            ? s.replace(DATE, (m) => `${m[0]}<span class="m">${m.slice(1)}</span>`)
+            : s;
+        }
         function paint(from = -1, to = -1) {
           $('hl').innerHTML = text
             .split('\n')
