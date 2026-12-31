@@ -742,6 +742,40 @@
       .meta.top {
         margin-top: 3px;
       }
+      /* Beside each link: copies its address */
+      .clip {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        min-height: 0;
+        margin: -4px 0 -4px 1px;
+        padding: 0;
+        border-color: transparent;
+        background: transparent;
+        color: var(--soft);
+        vertical-align: middle;
+      }
+      .meta .clip {
+        margin-left: -7px; /* the row already has a gap */
+      }
+      .clip:hover {
+        color: var(--ink);
+      }
+      .clip svg {
+        width: 14px;
+      }
+      @media (pointer: coarse) {
+        .clip {
+          width: 32px;
+        }
+        .clip::after {
+          content: ''; /* a larger area to touch */
+          position: absolute;
+          inset: -8px -2px;
+        }
+      }
       .card time {
         padding: 2px 7px;
         border-radius: 6px;
@@ -1361,7 +1395,8 @@
   - [ ] Turn on HTTPS</code></pre>
         <p>
           Titles, descriptions and subtasks accept <code>**bold**</code>, <code>`code`</code> and
-          <code>[link text](https://example.com)</code>. Links open in a new tab.
+          <code>[link text](https://example.com)</code>. Links open in a new tab; the button beside
+          each one copies its address, to open it in another browser.
         </p>
 
         <h2>Done columns</h2>
@@ -2253,8 +2288,12 @@
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             .replace(
               /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-              '<a href="$2" target="_blank" rel="noopener" style="color:inherit">$1</a>',
+              (_, name, url) =>
+                `<a href="${url}" target="_blank" rel="noopener" style="color:inherit">${name}</a>${copyHTML(url)}`,
             );
+        // The address comes already escaped
+        const copyHTML = (url) =>
+          `<button type="button" class="clip" data-copy="${url}" title="${tr('Copy link')}" aria-label="${tr('Copy link')}">${COPY}</button>`;
 
         const starsHTML = (n) =>
           `<span class="stars" role="img" aria-label="${tr('Energy: {0} of 5', n)}" title="${tr('Energy: {0} of 5', n)}">` +
@@ -2289,7 +2328,7 @@
           const top = [
             r.link &&
               `<a href="${esc(r.link)}" target="_blank" rel="noopener" draggable="false" title="${esc(r.link)}">` +
-                `${esc(new URL(r.link).host.replace(/^www\./, ''))}<span aria-hidden="true"> ↗</span></a>`,
+                `${esc(new URL(r.link).host.replace(/^www\./, ''))}<span aria-hidden="true"> ↗</span></a>${copyHTML(esc(r.link))}`,
             r.energy && starsHTML(r.energy),
           ]
             .filter(Boolean)
@@ -2425,6 +2464,8 @@
             '',
             'M2.5 4.5h11M6 4.500V2.500h4v2M4 4.500l.6 9h6.800l.6-9M6.700 7v4M9.300 7v4',
           );
+        const COPY = icon('', 'M6 6h7.500v7.500H6zM10 3.500v-1H2.500V10h1'),
+          CHECK = icon('', 'M3 8.500l3.500 3.500L13 4.500');
         const CROSS = icon('', 'M4 4l8 8M12 4l-8 8');
         const FOLD = icon('', 'M6 3l5 5-5 5');
         // Which stages the cards of an exit came from, in the order of the board: "To do 2 · Review 1"
@@ -2639,6 +2680,8 @@
           commit(k);
         });
         B.addEventListener('click', (e) => {
+          const link = e.target.closest('[data-copy]');
+          if (link) return copyLink(link);
           if (e.target.closest('label,a')) return;
           const act = e.target.closest('[data-do]')?.dataset.do;
           if (act) return begin(act);
@@ -2647,6 +2690,17 @@
           const c = e.target.closest('.card');
           if (c && !c.matches('.edit')) openCard(+c.dataset.c, +c.dataset.i);
         });
+        // For opening it in another browser, which a page can't do by itself
+        function copyLink(b) {
+          navigator.clipboard.writeText(b.dataset.copy).then(
+            () => {
+              say(tr('Link copied.'));
+              b.innerHTML = CHECK;
+              setTimeout(() => (b.innerHTML = COPY), 1500);
+            },
+            () => say(tr('The browser blocked the copy. Right-click the link to copy it.')),
+          );
+        }
         function fold(ci) {
           const { name } = colInfo(model.cols[ci]);
           if (!unfolded.delete(name)) unfolded.add(name);

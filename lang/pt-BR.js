@@ -169,6 +169,10 @@ window.LANGS['pt-BR'] = {
     'No permission to access {0}.': 'Sem permissão para acessar {0}.',
     '{0} reconnected.': '{0} reconectado.',
     'Markdown copied.': 'Markdown copiado.',
+    'Copy link': 'Copiar link',
+    'Link copied.': 'Link copiado.',
+    'The browser blocked the copy. Right-click the link to copy it.':
+      'O navegador bloqueou a cópia. Clique no link com o botão direito para copiar.',
     'The browser blocked the copy. Select the text in the Markdown panel.':
       'O navegador bloqueou a cópia. Selecione o texto no painel Markdown.',
     '{0} downloaded.': '{0} baixado.',
@@ -341,7 +345,8 @@ window.LANGS['pt-BR'] = {
 <p>
   No título, na descrição e nas subtarefas funcionam <code>**negrito**</code>,
   <code>\`código\`</code> e <code>[texto do link](https://example.com)</code>.
-  Os links abrem em uma nova aba.
+  Os links abrem em uma nova aba; o botão ao lado de cada um copia o endereço, para abrir em
+  outro navegador.
 </p>
 
 <h2>Colunas de conclusão</h2>
