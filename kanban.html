@@ -44,6 +44,7 @@
         --tagbg: light-dark(#eef0ff, #2f2e52);
         --hot: light-dark(#a51d1d, #ff9d96); /* needs attention */
         --hotbg: light-dark(#fee2e2, #4d2222);
+        --star: light-dark(#f0b100, #f5c542);
         --h: 36px; /* control height */
       }
       :root[data-theme='light'] {
@@ -684,7 +685,8 @@
         overflow-wrap: anywhere;
       }
       .card p + label,
-      .card h3 + label {
+      .card h3 + label,
+      .top + label {
         margin-top: 4px;
       }
       .card input {
@@ -736,7 +738,13 @@
       .meta a:not(:hover) {
         text-decoration: none;
       }
+      /* The link and the stars, right below the title */
+      .meta.top {
+        margin-top: 3px;
+      }
       .meta .stars {
+        color: var(--star);
+        font-size: 15px;
         letter-spacing: 1px;
         white-space: nowrap;
       }
@@ -1598,7 +1606,7 @@
       }
       /* The chosen star and those before it */
       #fe label:is(:has(:checked), :has(~ label :checked)) span {
-        color: var(--accent);
+        color: var(--star);
       }
       #fe label:is(:has(:checked), :has(~ label :checked)) span::before {
         content: '★';
@@ -2243,6 +2251,16 @@
                 `<span>${inline(s[4])}</span></label>`;
             else if (l.trim()) p.push(inline(l.trim()));
           });
+          const top = [
+            r.link &&
+              `<a href="${esc(r.link)}" target="_blank" rel="noopener" draggable="false" title="${esc(r.link)}">` +
+                `${esc(new URL(r.link).host.replace(/^www\./, ''))}<span aria-hidden="true"> ↗</span></a>`,
+            r.energy &&
+              `<span class="stars" role="img" aria-label="${tr('Energy: {0} of 5', r.energy)}" title="${tr('Energy: {0} of 5', r.energy)}">` +
+                `${'★'.repeat(r.energy)}${'☆'.repeat(5 - r.energy)}</span>`,
+          ]
+            .filter(Boolean)
+            .join('');
           const meta = [
             r.prio &&
               `<span class="${r.prio === 'high' ? 'hot' : ''}">${tr(r.prio[0].toUpperCase() + r.prio.slice(1) + ' priority')}</span>`,
@@ -2251,12 +2269,6 @@
             age &&
               `<span class="age" title="${tr(n > 1 ? '{0} days in column' : '{0} day in column', n)}">` +
                 `${tr(n > 1 ? '{0} days' : '{0} day', n)}</span>`,
-            r.link &&
-              `<a href="${esc(r.link)}" target="_blank" rel="noopener" draggable="false" title="${esc(r.link)}">` +
-                `${esc(new URL(r.link).host.replace(/^www\./, ''))}<span aria-hidden="true"> ↗</span></a>`,
-            r.energy &&
-              `<span class="stars" role="img" aria-label="${tr('Energy: {0} of 5', r.energy)}" title="${tr('Energy: {0} of 5', r.energy)}">` +
-                `${'★'.repeat(r.energy)}${'☆'.repeat(5 - r.energy)}</span>`,
             r.from &&
               `<span>${exit && r.since ? tr('From {0}, {1}', esc(r.from), day(r.since)) : tr('From {0}', esc(r.from))}</span>`,
             ...r.tags.map((t) => `<b>#${esc(t)}</b>`),
@@ -2267,6 +2279,7 @@
           return (
             `<article class="${cls}" draggable="true" tabindex="0" data-c="${ci}" data-i="${i}">` +
             `<h3>${inline(r.title) || tr('Untitled')}</h3>` +
+            (top ? `<div class="meta top">${top}</div>` : '') +
             (p.length ? `<p>${p.join('<br>')}</p>` : '') +
             subs +
             (meta ? `<div class="meta">${meta}</div>` : '') +
