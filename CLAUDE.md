@@ -82,6 +82,7 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 - "All fields", in the open card, opens the modal with column, priority, tags, dates, link and energy. It also asks before discarding changes.
 - Whatever is typed in a card stays in that card: unindented lines are indented, and an unclosed code block is closed. A text left blank is not saved.
 - Check subtasks directly on the card.
+- `[text](https://…)`, or `http://`, in a title, description or subtask is a link that opens in a new tab (`inline`). Clicking it doesn't open the card or check the subtask.
 - The link and the energy stars sit right below the card title, above the description.
 - A card's link shows its site name and always opens in a new tab, never the card. In the modal, `https://` is added when missing (`address`); an address that can't be used shows a warning and keeps the modal open.
 - "Energy" is one optional rating for effort, energy and how the task felt. The user decides what 1 and 5 mean, and nothing asks for it. The card shows the stars only when rated.

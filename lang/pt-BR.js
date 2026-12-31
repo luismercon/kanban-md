@@ -332,7 +332,8 @@ window.LANGS['pt-BR'] = {
   - [ ] Ativar o HTTPS</code></pre>
 <p>
   No título, na descrição e nas subtarefas funcionam <code>**negrito**</code>,
-  <code>\`código\`</code> e <code>[link](https://…)</code>.
+  <code>\`código\`</code> e <code>[texto do link](https://example.com)</code>.
+  Os links abrem em uma nova aba.
 </p>
 
 <h2>Colunas de conclusão</h2>
