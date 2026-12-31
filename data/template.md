@@ -18,7 +18,7 @@ Sample data. Copy this file to `data/markdown.md` and edit the copy.
 
 ## In progress (limit: 2)
 
-- [ ] Pricing page layout #design !high due:2027-01-05
+- [ ] Pricing page layout #design !high due:2027-01-05 link:https://example.com/pricing
   Three plans, with the middle one highlighted.
   - [x] Draft
   - [ ] Phone version
@@ -26,7 +26,7 @@ Sample data. Copy this file to `data/markdown.md` and edit the copy.
 
 ## Done
 
-- [x] Choose the color palette #design
+- [x] Choose the color palette #design energy:2
 - [x] Define the site map #content
 
 ## Cancelled (exit)

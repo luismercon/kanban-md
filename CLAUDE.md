@@ -64,6 +64,8 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 | `#tag` | May repeat |
 | `!high`, `!medium`, `!low` | Priority |
 | `due:YYYY-MM-DD` | Due date |
+| `link:https://…` | One web address, `http` or `https`. Anything else stays title text |
+| `energy:N` | Rating from 1 to 5. Any other value stays title text |
 | `since:YYYY-MM-DD` | Day the card entered its current column |
 | `from:"Stage"` | Stage a card in an exit came from. Always in quotes, so a title with `from:Ana` stays as it is |
 | `<!-- aging: 7, 14, 30 -->` | Days for each aging stage, before the first column; `off` turns it off |
@@ -77,9 +79,11 @@ Never work directly on `main`: GitHub Pages publishes it on every push.
 - Create a card in the field at the foot of the column (accepts `#`, `!` and `due:` in the text; the card goes to the top of the column) and a column in the field on the right. Renaming or deleting columns is done only in the Markdown.
 - Reorder columns: drag by the title with the mouse, or Alt + left/right arrows with the title focused. On touch, edit the Markdown.
 - Click a card, or press Enter on it, to write its Markdown in place. Clicking outside, leaving with the keyboard, "Save" and Ctrl/Cmd+Enter save. Esc and "Cancel" ask before discarding changes, inside the card. The bin deletes it.
-- "All fields", in the open card, opens the modal with column, priority, tags and dates. It also asks before discarding changes.
+- "All fields", in the open card, opens the modal with column, priority, tags, dates, link and energy. It also asks before discarding changes.
 - Whatever is typed in a card stays in that card: unindented lines are indented, and an unclosed code block is closed. A text left blank is not saved.
 - Check subtasks directly on the card.
+- A card's link shows its site name and always opens in a new tab, never the card. In the modal, `https://` is added when missing (`address`); an address that can't be used shows a warning and keeps the modal open.
+- "Energy" is one optional rating for effort, energy and how the task felt. The user decides what 1 and 5 mean, and nothing asks for it. The card shows the stars only when rated.
 - A date that doesn't exist (`due:2026-02-31`) can't be shown by the date field: the modal warns about it and keeps the text until the user picks another date.
 - The toolbar keeps the frequent actions; "More" holds "Copy Markdown", "Download .md", "Show file location", "Aging", "Theme" and "Language".
 - "Theme" is System (default), Light or Dark. "Language" is English or Portuguese; without a choice, the board follows the browser and falls back to English. Both are preferences of the browser, not of the board: they live in `localStorage` (key `kanban-md-prefs`), never in the file.
@@ -199,6 +203,7 @@ Suggested but not yet approved. Ask before implementing.
 - First screen: create a board, save it to a new file, open the example and undo it.
 - Reordering columns: to the start, the middle and the end, with and without a final newline.
 - Exits: from every stage to a folded and an unfolded one, between exits, and back to another stage, by mouse and in "All fields"; exits first, in the middle and last in the file; stage names with quotes, spaces and `#`.
+- Link: addresses with `#`, `&`, `?`, quotes and parentheses; one without `https://`; one that can't be used; clicking it while another card is being written. Energy: by mouse, touch and arrow keys, and back to "None".
 - `since:` when creating, moving, reordering, editing and undoing.
 - `aging` in a file without a title and in a file with `---` frontmatter.
 - A CRLF file stays CRLF when saved and when downloaded.

@@ -90,6 +90,8 @@ To create the shortcut by hand, right-click the desktop, choose **New > Shortcut
 | `#design`                   | Add a tag                                                      |
 | `!high`, `!medium`, `!low`  | Set the priority                                               |
 | `due:2027-01-05`            | Set the due date                                               |
+| `link:https://example.com`  | Add a link, which opens in a new tab; one per card             |
+| `energy:4`                  | Rate the effort and how it felt, from 1 to 5 stars             |
 | `since:2026-12-30`          | Record when the card entered the column; the board writes this |
 | `from:"In progress"`        | Record the stage a card in an exit left; the board writes this |
 | `<!-- aging: 7, 14, 30 -->` | Set the days for each aging stage; `off` turns aging off       |

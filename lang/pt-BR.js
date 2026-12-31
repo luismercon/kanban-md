@@ -48,6 +48,15 @@ window.LANGS['pt-BR'] = {
     'Due date': 'Prazo',
     'In column since': 'Na coluna desde',
     'Left from': 'Saiu de',
+    "This address can't be used. Write a web address, such as https://example.com.":
+      'Este endereço não pode ser usado. Escreva um endereço da web, como https://example.com.',
+    Energy: 'Energia',
+    'Energy: {0} of 5': 'Energia: {0} de 5',
+    '1 of 5': '1 de 5',
+    '2 of 5': '2 de 5',
+    '3 of 5': '3 de 5',
+    '4 of 5': '4 de 5',
+    '5 of 5': '5 de 5',
     Exits: 'Saídas',
     'From {0}': 'Saiu de {0}',
     'From {0}, {1}': 'Saiu de {0}, {1}',
@@ -178,7 +187,7 @@ window.LANGS['pt-BR'] = {
 
 ## A fazer
 
-- [ ] Contratar o frete #mudança !high due:${ago(-5)} since:${ago(1)}
+- [ ] Contratar o frete #mudança !high due:${ago(-5)} link:https://example.com/frete since:${ago(1)}
   Pedir orçamento a **três empresas**.
   - [x] Listar os móveis
   - [ ] Comparar os preços
@@ -191,7 +200,7 @@ window.LANGS['pt-BR'] = {
 
 ## Concluído
 
-- [x] Assinar o contrato #documentos since:${ago(3)}
+- [x] Assinar o contrato #documentos energy:4 since:${ago(3)}
 `,
   // Help, About and "File format", in HTML, with the same structure as in kanban.html
   pages: {
@@ -289,6 +298,20 @@ window.LANGS['pt-BR'] = {
       <td>Definir o prazo, em ano-mês-dia. Depois dele, o card mostra “Atrasado”.</td>
     </tr>
     <tr>
+      <td><code>link:https://example.com</code></td>
+      <td>
+        Pôr um link, que abre em uma nova aba. Um por card, começando com
+        <code>https://</code> ou <code>http://</code>; outros podem ir na descrição.
+      </td>
+    </tr>
+    <tr>
+      <td><code>energy:4</code></td>
+      <td>
+        Avaliar o card de 1 a 5 estrelas: o esforço, a energia gasta e a sensação que ficou, em
+        um só número. O que 1 e 5 significam é você quem decide.
+      </td>
+    </tr>
+    <tr>
       <td><code>since:2026-12-30</code></td>
       <td>
         Registrar quando o card entrou na coluna. O quadro escreve esta data sozinho.
@@ -358,11 +381,11 @@ window.LANGS['pt-BR'] = {
   <li>
     <strong>Editar ou excluir:</strong> clique no card, ou aperte Enter com ele em foco, e
     escreva o Markdown ali mesmo. Clicar fora salva; Ctrl+Enter também. “Todos os campos”
-    abre um formulário com datas, prioridade e coluna.
+    abre um formulário com coluna, prioridade, datas, link e energia.
   </li>
   <li>
     <strong>Criar:</strong> escreva no campo “Novo card”, no pé da coluna. O card entra no
-    topo dela. Tags, prioridade e prazo funcionam ali também.
+    topo dela. Tags, prioridade, prazo, link e energia funcionam ali também.
   </li>
   <li>
     <strong>Filtrar:</strong> digite em “Filtrar cards” ou abra “Tags”, abaixo dos botões,
@@ -464,6 +487,10 @@ window.LANGS['pt-BR'] = {
   fluxo principal; <code>from:"A fazer"</code>, anotado pelo quadro, é a etapa de onde saíram
 </li>
 <li><code>- [ ] Card #tag !high due:2027-01-15</code></li>
+<li>
+  <code>link:https://example.com</code> põe um link e <code>energy:4</code> uma nota de 1 a 5,
+  na linha do card
+</li>
 <li>
   <code>since:2026-12-30</code> é a entrada na coluna, anotada pelo quadro; sem ela, a
   contagem começa hoje. Cards concluídos não envelhecem

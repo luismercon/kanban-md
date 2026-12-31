@@ -727,6 +727,19 @@
         background: var(--hotbg);
         color: var(--hot);
       }
+      .meta a {
+        padding: 3px 0;
+        color: var(--accent);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .meta a:not(:hover) {
+        text-decoration: none;
+      }
+      .meta .stars {
+        letter-spacing: 1px;
+        white-space: nowrap;
+      }
       /* A card being written: its own Markdown, colored by the layer under the text */
       .card.edit {
         padding: 0;
@@ -1054,6 +1067,10 @@
             </li>
             <li><code>- [ ] Card #tag !high due:2027-01-15</code></li>
             <li>
+              <code>link:https://example.com</code> adds a link and <code>energy:4</code> a rating
+              from 1 to 5, on the card's line
+            </li>
+            <li>
               <code>since:2026-12-30</code> is when the card entered the column, written by the
               board; without it, counting starts today. Done cards don't age
             </li>
@@ -1283,6 +1300,20 @@
               <td>Set the due date, as year-month-day. After it, the card shows “Overdue”.</td>
             </tr>
             <tr>
+              <td><code>link:https://example.com</code></td>
+              <td>
+                Add a link, which opens in a new tab. One per card, starting with
+                <code>https://</code> or <code>http://</code>; others can go in the description.
+              </td>
+            </tr>
+            <tr>
+              <td><code>energy:4</code></td>
+              <td>
+                Rate the card from 1 to 5 stars: the effort, the energy it took and how it felt, in
+                one number. What 1 and 5 mean is up to you.
+              </td>
+            </tr>
+            <tr>
               <td><code>since:2026-12-30</code></td>
               <td>
                 Record when the card entered the column. The board writes this date by itself.
@@ -1351,11 +1382,11 @@
           <li>
             <strong>Edit or delete:</strong> click the card, or press Enter with it focused, and
             write its Markdown right there. Clicking outside saves; so does Ctrl+Enter. “All fields”
-            opens a form with dates, priority and column.
+            opens a form with column, priority, dates, link and energy.
           </li>
           <li>
             <strong>Create:</strong> type in “New card”, at the foot of the column. The card goes to
-            the top. Tags, priority and due date work there too.
+            the top. Tags, priority, due date, link and energy work there too.
           </li>
           <li>
             <strong>Filter:</strong> type in “Filter cards”, or open “Tags”, below the buttons, and
@@ -1513,6 +1544,65 @@
         color: inherit;
         font-weight: 600;
       }
+      #fe {
+        display: flex;
+        align-items: center;
+        margin: 0 0 14px;
+        padding: 0;
+        border: 0;
+      }
+      #fe legend {
+        padding: 0;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      #fe label {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: 0 1 var(--h); /* narrower on a phone, to stay on one line */
+        height: var(--h);
+        margin: 0;
+        border-radius: 8px;
+        color: var(--soft);
+        cursor: pointer;
+      }
+      #fe label:first-of-type {
+        flex: none;
+        margin-right: 6px;
+        padding: 0 10px;
+        font-weight: 400;
+      }
+      #fe label:first-of-type:has(:checked) {
+        background: var(--col);
+        color: var(--ink);
+      }
+      #fe label:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+      }
+      #fe input {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      #fe span {
+        font-size: 24px;
+        line-height: 1;
+      }
+      #fe span::before {
+        content: '☆';
+      }
+      /* The chosen star and those before it */
+      #fe label:is(:has(:checked), :has(~ label :checked)) span {
+        color: var(--accent);
+      }
+      #fe label:is(:has(:checked), :has(~ label :checked)) span::before {
+        content: '★';
+      }
       .warn {
         margin: 0 0 12px;
         font-size: 14px;
@@ -1542,6 +1632,36 @@
         <label id="fml">Left from<input id="fm" /></label>
         <p class="warn" id="fdw" hidden></p>
         <p class="warn" id="fsw" hidden></p>
+        <label
+          >Link<input
+            id="fl"
+            inputmode="url"
+            autocomplete="off"
+            placeholder="https://example.com"
+            aria-describedby="flw"
+        /></label>
+        <p class="warn" id="flw" role="alert" hidden>
+          This address can't be used. Write a web address, such as https://example.com.
+        </p>
+        <fieldset id="fe">
+          <legend>Energy</legend>
+          <label><input type="radio" name="energy" value="" checked />None</label>
+          <label
+            ><input type="radio" name="energy" value="1" aria-label="1 of 5" /><span></span
+          ></label>
+          <label
+            ><input type="radio" name="energy" value="2" aria-label="2 of 5" /><span></span
+          ></label>
+          <label
+            ><input type="radio" name="energy" value="3" aria-label="3 of 5" /><span></span
+          ></label>
+          <label
+            ><input type="radio" name="energy" value="4" aria-label="4 of 5" /><span></span
+          ></label>
+          <label
+            ><input type="radio" name="energy" value="5" aria-label="5 of 5" /><span></span
+          ></label>
+        </fieldset>
         <label>Description and subtasks (Markdown)<textarea id="fb"></textarea></label>
         <div class="a" id="acts">
           <button type="button" id="del">Delete</button><button type="button" id="no">Cancel</button
@@ -1740,6 +1860,7 @@
         const SINCE = /\ssince:(\d{4}-\d\d-\d\d)(?=\s|$)/i;
         // Always in quotes: column names have spaces, and a title may say from:Ana
         const FROM = /\sfrom:"([^"]+)"(?=\s|$)/i;
+        const LINK = /\slink:(https?:\/\/\S+)(?=\s|$)/i;
         const DONE = new RegExp(
           `^(${['done', 'complete', 'finished', ...Object.values(LANGS).flatMap((l) => l.done)].join('|')})`,
           'i',
@@ -1810,14 +1931,18 @@
               tags: [],
               prio: '',
               due: '',
+              link: '',
+              energy: '',
               since: '',
               from: '', // the stage it left, for a card in an exit
             };
           r.title = (' ' + rest)
             .replace(FROM, (_, v) => ((r.from = v), '')) // first, as the name may contain a #
+            .replace(LINK, (s, v) => (URL.canParse(v) ? ((r.link = v), '') : s))
             .replace(/\s#([\p{L}\d_/-]+)(?=\s|$)/gu, (_, v) => (r.tags.push(v), ''))
             .replace(/\s!(high|medium|low)(?=\s|$)/i, (_, v) => ((r.prio = v.toLowerCase()), ''))
             .replace(/\sdue:(\d{4}-\d\d-\d\d)(?=\s|$)/i, (_, v) => ((r.due = v), ''))
+            .replace(/\senergy:([1-5])(?=\s|$)/i, (_, v) => ((r.energy = v), ''))
             .replace(SINCE, (_, v) => ((r.since = v), ''))
             .trim();
           return r;
@@ -1831,6 +1956,8 @@
             ...r.tags.map((t) => '#' + t),
             r.prio && '!' + r.prio,
             r.due && 'due:' + r.due,
+            r.link && 'link:' + r.link,
+            r.energy && 'energy:' + r.energy,
             r.since && 'since:' + r.since,
             r.from && fromOf(r.from),
           ]
@@ -2124,6 +2251,12 @@
             age &&
               `<span class="age" title="${tr(n > 1 ? '{0} days in column' : '{0} day in column', n)}">` +
                 `${tr(n > 1 ? '{0} days' : '{0} day', n)}</span>`,
+            r.link &&
+              `<a href="${esc(r.link)}" target="_blank" rel="noopener" draggable="false" title="${esc(r.link)}">` +
+                `${esc(new URL(r.link).host.replace(/^www\./, ''))}<span aria-hidden="true"> ↗</span></a>`,
+            r.energy &&
+              `<span class="stars" role="img" aria-label="${tr('Energy: {0} of 5', r.energy)}" title="${tr('Energy: {0} of 5', r.energy)}">` +
+                `${'★'.repeat(r.energy)}${'☆'.repeat(5 - r.energy)}</span>`,
             r.from &&
               `<span>${exit && r.since ? tr('From {0}, {1}', esc(r.from), day(r.since)) : tr('From {0}', esc(r.from))}</span>`,
             ...r.tags.map((t) => `<b>#${esc(t)}</b>`),
@@ -2198,7 +2331,7 @@
 
 ## To do
 
-- [ ] Book the movers #move !high due:${ago(-5)} since:${ago(1)}
+- [ ] Book the movers #move !high due:${ago(-5)} link:https://example.com/movers since:${ago(1)}
   Get quotes from **three companies**.
   - [x] List the furniture
   - [ ] Compare prices
@@ -2211,7 +2344,7 @@
 
 ## Done
 
-- [x] Sign the lease #paperwork since:${ago(3)}
+- [x] Sign the lease #paperwork energy:4 since:${ago(3)}
 `;
         // By position in the file, which is not the order on screen when there are exits
         const colAt = (ci) => $('board').querySelector(`.col[data-c="${ci}"]`),
@@ -2324,10 +2457,10 @@
           if (exits.length) B.querySelector('.exits').scrollTop = down || 0;
           refocus();
         }
-        // Colors the tags, priority and dates of a line
+        // Colors the tags, priority, dates, link and energy of a line
         const tint = (l) =>
           esc(l).replace(
-            /(^|\s)(from:&#34;.+?&#34;(?=\s|$)|(?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
+            /(^|\s)(from:&#34;.+?&#34;(?=\s|$)|link:https?:\/\/\S+|energy:[1-5](?=\s|$)|(?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
             '$1<span class="m">$2</span>',
           );
         function paint(from = -1, to = -1) {
@@ -2714,8 +2847,9 @@
         });
         addEventListener('pagehide', () => writing && saveCard());
 
-        const FIELDS = ['ft', 'fc', 'fp', 'fg', 'fd', 'fs', 'fm', 'fb'],
-          form = () => FIELDS.map((i) => $(i).value).join('\0');
+        const FIELDS = ['ft', 'fc', 'fp', 'fg', 'fd', 'fs', 'fm', 'fl', 'fb'],
+          stars = $('f').elements.energy,
+          form = () => [...FIELDS.map((i) => $(i).value), stars.value].join('\0');
         let clean = '', // the modal's fields as they were opened
           odd = {}; // dates in the file that don't exist in the calendar
         // A date field can't show 2026-02-31: warn, and keep the text until the user picks another.
@@ -2737,6 +2871,23 @@
             odd[id] = '';
             $(id + 'w').hidden = true;
           };
+        // A typed address, ready for the file: '' if empty, null if it can't be a link
+        function address(v) {
+          v = v.trim().replace(/\s+/g, '%20');
+          if (!v) return '';
+          if (/^https?:\/\//i.test(v)) return URL.canParse(v) ? v : null;
+          // Without https://: a site, but not an e-mail, a path or another scheme, such as mailto:
+          if (!/^[\p{L}\d]/u.test(v) || /^[a-z][a-z\d+.-]*:(?!\d)/i.test(v)) return null;
+          v = 'https://' + v;
+          if (!URL.canParse(v)) return null;
+          const { hostname, username } = new URL(v);
+          return !username && /\.|^localhost$/.test(hostname) ? v : null;
+        }
+        function warnLink(on) {
+          $('flw').hidden = !on;
+          $('fl').ariaInvalid = on;
+        }
+        $('fl').oninput = () => warnLink(false);
         function ask(on) {
           $('ask').hidden = !on;
           $('acts').hidden = on;
@@ -2758,6 +2909,10 @@
           $('fp').value = r.prio;
           putDate('fd', r.due);
           putDate('fs', r.since);
+          $('fl').value = r.link;
+          // Not stars.value: Chrome ignores an empty one, and the last card's stars would stay
+          for (const e of stars) e.checked = e.value === r.energy;
+          warnLink(false);
           $('fb').value = body(k);
           $('fm').value = r.from;
           $('fml').hidden = !colInfo(model.cols.find((c) => c.items.includes(k))).exit;
@@ -2804,7 +2959,12 @@
           e.preventDefault();
           const k = cur,
             r = info(k),
-            b = $('fb').value;
+            b = $('fb').value,
+            link = address($('fl').value);
+          if (link === null) {
+            warnLink(true);
+            return $('fl').focus();
+          }
           const was = head(r);
           Object.assign(r, {
             title: $('ft').value.trim(),
@@ -2814,6 +2974,8 @@
               .filter(Boolean),
             prio: $('fp').value,
             due: $('fd').value || odd.fd,
+            link,
+            energy: stars.value,
             since: $('fs').value || odd.fs,
             from: $('fm').value.trim(),
           });
