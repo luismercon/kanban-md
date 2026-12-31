@@ -37,7 +37,7 @@ Four things must never be lost:
 
 ## Capabilities and Constraints
 
-- Cards with tags, priority, due date, description and subtasks; columns with optional limits; text and tag filters; undo; aging.
+- Cards with tags, priority, due date, a link, an energy rating, description and subtasks; columns with optional limits; text and tag filters; undo; aging.
 - Several boards open at once, one file per tab, one on screen at a time. Cards don't move between boards.
 - Cards and columns are reordered by drag or keyboard. Columns are renamed or deleted only in the Markdown.
 - The app is `kanban.html`, plus one optional file per translation in `lang/`: plain HTML, CSS and JavaScript, with no runtime dependencies or build. The only external load is two web fonts, with system fallbacks.

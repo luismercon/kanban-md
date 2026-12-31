@@ -44,6 +44,7 @@
         --tagbg: light-dark(#eef0ff, #2f2e52);
         --hot: light-dark(#a51d1d, #ff9d96); /* needs attention */
         --hotbg: light-dark(#fee2e2, #4d2222);
+        --star: light-dark(#f0b100, #f5c542);
         --h: 36px; /* control height */
       }
       :root[data-theme='light'] {
@@ -684,7 +685,8 @@
         overflow-wrap: anywhere;
       }
       .card p + label,
-      .card h3 + label {
+      .card h3 + label,
+      .top + label {
         margin-top: 4px;
       }
       .card input {
@@ -726,6 +728,68 @@
       .meta .late {
         background: var(--hotbg);
         color: var(--hot);
+      }
+      .meta a {
+        padding: 3px 0;
+        color: var(--accent);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .meta a:not(:hover) {
+        text-decoration: none;
+      }
+      /* The link and the stars, right below the title */
+      .meta.top {
+        margin-top: 3px;
+      }
+      /* Beside each link: copies its address */
+      .clip {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        min-height: 0;
+        margin: -4px 0 -4px 1px;
+        padding: 0;
+        border-color: transparent;
+        background: transparent;
+        color: var(--soft);
+        vertical-align: middle;
+      }
+      .meta .clip {
+        margin-left: -7px; /* the row already has a gap */
+      }
+      .clip:hover {
+        color: var(--ink);
+      }
+      .clip svg {
+        width: 14px;
+      }
+      @media (pointer: coarse) {
+        .clip {
+          width: 32px;
+        }
+        .clip::after {
+          content: ''; /* a larger area to touch */
+          position: absolute;
+          inset: -8px -2px;
+        }
+      }
+      .card time {
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: var(--tagbg);
+        color: var(--tag);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .card .stars {
+        color: var(--star);
+        font-size: 15px;
+        letter-spacing: 1px;
+        white-space: nowrap;
       }
       /* A card being written: its own Markdown, colored by the layer under the text */
       .card.edit {
@@ -1054,6 +1118,13 @@
             </li>
             <li><code>- [ ] Card #tag !high due:2027-01-15</code></li>
             <li>
+              <code>link:https://example.com</code> adds a link and <code>energy:4</code> a rating
+              from 1 to 5, on the card's line; <code>energy:</code> also works on a subtask
+            </li>
+            <li>
+              <code>date:2026-12-30</code> on a subtask shows a date, such as when it happened
+            </li>
+            <li>
               <code>since:2026-12-30</code> is when the card entered the column, written by the
               board; without it, counting starts today. Done cards don't age
             </li>
@@ -1283,6 +1354,27 @@
               <td>Set the due date, as year-month-day. After it, the card shows “Overdue”.</td>
             </tr>
             <tr>
+              <td><code>link:https://example.com</code></td>
+              <td>
+                Add a link, which opens in a new tab. One per card, starting with
+                <code>https://</code> or <code>http://</code>; others can go in the description.
+              </td>
+            </tr>
+            <tr>
+              <td><code>energy:4</code></td>
+              <td>
+                Rate the card from 1 to 5 stars: the effort, the energy it took and how it felt, in
+                one number. What 1 and 5 mean is up to you. It works on a subtask's line too.
+              </td>
+            </tr>
+            <tr>
+              <td><code>date:2026-12-30</code></td>
+              <td>
+                Show a date on a subtask, such as the day of a meeting, as year-month-day. Only for
+                subtasks.
+              </td>
+            </tr>
+            <tr>
               <td><code>since:2026-12-30</code></td>
               <td>
                 Record when the card entered the column. The board writes this date by itself.
@@ -1303,7 +1395,8 @@
   - [ ] Turn on HTTPS</code></pre>
         <p>
           Titles, descriptions and subtasks accept <code>**bold**</code>, <code>`code`</code> and
-          <code>[link](https://…)</code>.
+          <code>[link text](https://example.com)</code>. Links open in a new tab; the button beside
+          each one copies its address, to open it in another browser.
         </p>
 
         <h2>Done columns</h2>
@@ -1351,11 +1444,11 @@
           <li>
             <strong>Edit or delete:</strong> click the card, or press Enter with it focused, and
             write its Markdown right there. Clicking outside saves; so does Ctrl+Enter. “All fields”
-            opens a form with dates, priority and column.
+            opens a form with column, priority, dates, link and energy.
           </li>
           <li>
             <strong>Create:</strong> type in “New card”, at the foot of the column. The card goes to
-            the top. Tags, priority and due date work there too.
+            the top. Tags, priority, due date, link and energy work there too.
           </li>
           <li>
             <strong>Filter:</strong> type in “Filter cards”, or open “Tags”, below the buttons, and
@@ -1513,6 +1606,65 @@
         color: inherit;
         font-weight: 600;
       }
+      #fe {
+        display: flex;
+        align-items: center;
+        margin: 0 0 14px;
+        padding: 0;
+        border: 0;
+      }
+      #fe legend {
+        padding: 0;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      #fe label {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: 0 1 var(--h); /* narrower on a phone, to stay on one line */
+        height: var(--h);
+        margin: 0;
+        border-radius: 8px;
+        color: var(--soft);
+        cursor: pointer;
+      }
+      #fe label:first-of-type {
+        flex: none;
+        margin-right: 6px;
+        padding: 0 10px;
+        font-weight: 400;
+      }
+      #fe label:first-of-type:has(:checked) {
+        background: var(--col);
+        color: var(--ink);
+      }
+      #fe label:has(:focus-visible) {
+        outline: 2px solid var(--accent);
+      }
+      #fe input {
+        position: absolute;
+        inset: 0;
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      #fe span {
+        font-size: 24px;
+        line-height: 1;
+      }
+      #fe span::before {
+        content: '☆';
+      }
+      /* The chosen star and those before it */
+      #fe label:is(:has(:checked), :has(~ label :checked)) span {
+        color: var(--star);
+      }
+      #fe label:is(:has(:checked), :has(~ label :checked)) span::before {
+        content: '★';
+      }
       .warn {
         margin: 0 0 12px;
         font-size: 14px;
@@ -1542,6 +1694,36 @@
         <label id="fml">Left from<input id="fm" /></label>
         <p class="warn" id="fdw" hidden></p>
         <p class="warn" id="fsw" hidden></p>
+        <label
+          >Link<input
+            id="fl"
+            inputmode="url"
+            autocomplete="off"
+            placeholder="https://example.com"
+            aria-describedby="flw"
+        /></label>
+        <p class="warn" id="flw" role="alert" hidden>
+          This address can't be used. Write a web address, such as https://example.com.
+        </p>
+        <fieldset id="fe">
+          <legend>Energy</legend>
+          <label><input type="radio" name="energy" value="" checked />None</label>
+          <label
+            ><input type="radio" name="energy" value="1" aria-label="1 of 5" /><span></span
+          ></label>
+          <label
+            ><input type="radio" name="energy" value="2" aria-label="2 of 5" /><span></span
+          ></label>
+          <label
+            ><input type="radio" name="energy" value="3" aria-label="3 of 5" /><span></span
+          ></label>
+          <label
+            ><input type="radio" name="energy" value="4" aria-label="4 of 5" /><span></span
+          ></label>
+          <label
+            ><input type="radio" name="energy" value="5" aria-label="5 of 5" /><span></span
+          ></label>
+        </fieldset>
         <label>Description and subtasks (Markdown)<textarea id="fb"></textarea></label>
         <div class="a" id="acts">
           <button type="button" id="del">Delete</button><button type="button" id="no">Cancel</button
@@ -1740,6 +1922,9 @@
         const SINCE = /\ssince:(\d{4}-\d\d-\d\d)(?=\s|$)/i;
         // Always in quotes: column names have spaces, and a title may say from:Ana
         const FROM = /\sfrom:"([^"]+)"(?=\s|$)/i;
+        const LINK = /\slink:(https?:\/\/\S+)(?=\s|$)/i;
+        const ENERGY = /\senergy:([1-5])(?=\s|$)/i; // of a card or a subtask
+        const DATE = /\sdate:(\d{4}-\d\d-\d\d)(?=\s|$)/i; // of a subtask
         const DONE = new RegExp(
           `^(${['done', 'complete', 'finished', ...Object.values(LANGS).flatMap((l) => l.done)].join('|')})`,
           'i',
@@ -1810,14 +1995,18 @@
               tags: [],
               prio: '',
               due: '',
+              link: '',
+              energy: '',
               since: '',
               from: '', // the stage it left, for a card in an exit
             };
           r.title = (' ' + rest)
             .replace(FROM, (_, v) => ((r.from = v), '')) // first, as the name may contain a #
+            .replace(LINK, (s, v) => (URL.canParse(v) ? ((r.link = v), '') : s))
             .replace(/\s#([\p{L}\d_/-]+)(?=\s|$)/gu, (_, v) => (r.tags.push(v), ''))
             .replace(/\s!(high|medium|low)(?=\s|$)/i, (_, v) => ((r.prio = v.toLowerCase()), ''))
             .replace(/\sdue:(\d{4}-\d\d-\d\d)(?=\s|$)/i, (_, v) => ((r.due = v), ''))
+            .replace(ENERGY, (_, v) => ((r.energy = v), ''))
             .replace(SINCE, (_, v) => ((r.since = v), ''))
             .trim();
           return r;
@@ -1831,6 +2020,8 @@
             ...r.tags.map((t) => '#' + t),
             r.prio && '!' + r.prio,
             r.due && 'due:' + r.due,
+            r.link && 'link:' + r.link,
+            r.energy && 'energy:' + r.energy,
             r.since && 'since:' + r.since,
             r.from && fromOf(r.from),
           ]
@@ -2096,9 +2287,27 @@
             .replace(/`([^`]+)`/g, '<code>$1</code>')
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
             .replace(
-              /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g,
-              '<a href="$2" target="_blank" rel="noopener" style="color:inherit">$1</a>',
+              /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+              (_, name, url) =>
+                `<a href="${url}" target="_blank" rel="noopener" style="color:inherit">${name}</a>${copyHTML(url)}`,
             );
+        // The address comes already escaped
+        const copyHTML = (url) =>
+          `<button type="button" class="clip" data-copy="${url}" title="${tr('Copy link')}" aria-label="${tr('Copy link')}">${COPY}</button>`;
+
+        const starsHTML = (n) =>
+          `<span class="stars" role="img" aria-label="${tr('Energy: {0} of 5', n)}" title="${tr('Energy: {0} of 5', n)}">` +
+          `${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
+        function subHTML(s) {
+          let n, d;
+          const text = (' ' + s)
+            .replace(ENERGY, (_, v) => ((n = v), ''))
+            .replace(DATE, (_, v) => ((d = v), ''))
+            .trim();
+          return [inline(text), d && `<time datetime="${d}">${day(d)}</time>`, n && starsHTML(n)]
+            .filter(Boolean)
+            .join(' ');
+        }
 
         function cardHTML(k, ci, i, lim) {
           const r = info(k),
@@ -2113,9 +2322,17 @@
             if (s)
               subs +=
                 `<label><input type="checkbox" data-sub="${n + 1}"${/x/i.test(s[2]) ? ' checked' : ''}>` +
-                `<span>${inline(s[4])}</span></label>`;
+                `<span>${subHTML(s[4])}</span></label>`;
             else if (l.trim()) p.push(inline(l.trim()));
           });
+          const top = [
+            r.link &&
+              `<a href="${esc(r.link)}" target="_blank" rel="noopener" draggable="false" title="${esc(r.link)}">` +
+                `${esc(new URL(r.link).host.replace(/^www\./, ''))}<span aria-hidden="true"> ↗</span></a>${copyHTML(esc(r.link))}`,
+            r.energy && starsHTML(r.energy),
+          ]
+            .filter(Boolean)
+            .join('');
           const meta = [
             r.prio &&
               `<span class="${r.prio === 'high' ? 'hot' : ''}">${tr(r.prio[0].toUpperCase() + r.prio.slice(1) + ' priority')}</span>`,
@@ -2134,6 +2351,7 @@
           return (
             `<article class="${cls}" draggable="true" tabindex="0" data-c="${ci}" data-i="${i}">` +
             `<h3>${inline(r.title) || tr('Untitled')}</h3>` +
+            (top ? `<div class="meta top">${top}</div>` : '') +
             (p.length ? `<p>${p.join('<br>')}</p>` : '') +
             subs +
             (meta ? `<div class="meta">${meta}</div>` : '') +
@@ -2198,9 +2416,9 @@
 
 ## To do
 
-- [ ] Book the movers #move !high due:${ago(-5)} since:${ago(1)}
+- [ ] Book the movers #move !high due:${ago(-5)} link:https://example.com/movers since:${ago(1)}
   Get quotes from **three companies**.
-  - [x] List the furniture
+  - [x] List the furniture date:${ago(1)} energy:2
   - [ ] Compare prices
 - [ ] Update my address at the bank #paperwork since:${ago(9)}
 - [ ] Sell the old bookcase #furniture since:${ago(40)}
@@ -2211,7 +2429,7 @@
 
 ## Done
 
-- [x] Sign the lease #paperwork since:${ago(3)}
+- [x] Sign the lease #paperwork energy:4 since:${ago(3)}
 `;
         // By position in the file, which is not the order on screen when there are exits
         const colAt = (ci) => $('board').querySelector(`.col[data-c="${ci}"]`),
@@ -2246,6 +2464,8 @@
             '',
             'M2.5 4.5h11M6 4.500V2.500h4v2M4 4.500l.6 9h6.800l.6-9M6.700 7v4M9.300 7v4',
           );
+        const COPY = icon('', 'M6 6h7.500v7.500H6zM10 3.500v-1H2.500V10h1'),
+          CHECK = icon('', 'M3 8.500l3.500 3.500L13 4.500');
         const CROSS = icon('', 'M4 4l8 8M12 4l-8 8');
         const FOLD = icon('', 'M6 3l5 5-5 5');
         // Which stages the cards of an exit came from, in the order of the board: "To do 2 · Review 1"
@@ -2324,12 +2544,16 @@
           if (exits.length) B.querySelector('.exits').scrollTop = down || 0;
           refocus();
         }
-        // Colors the tags, priority and dates of a line
-        const tint = (l) =>
-          esc(l).replace(
-            /(^|\s)(from:&#34;.+?&#34;(?=\s|$)|(?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
+        // Colors the tags, priority, dates, link and energy of a line
+        function tint(l) {
+          const s = esc(l).replace(
+            /(^|\s)(from:&#34;.+?&#34;(?=\s|$)|link:https?:\/\/\S+|energy:[1-5](?=\s|$)|(?:#|!|due:|since:)[\p{L}\d][^\s&]*)/gu,
             '$1<span class="m">$2</span>',
           );
+          return SUB.test(l)
+            ? s.replace(DATE, (m) => `${m[0]}<span class="m">${m.slice(1)}</span>`)
+            : s;
+        }
         function paint(from = -1, to = -1) {
           $('hl').innerHTML = text
             .split('\n')
@@ -2456,6 +2680,8 @@
           commit(k);
         });
         B.addEventListener('click', (e) => {
+          const link = e.target.closest('[data-copy]');
+          if (link) return copyLink(link);
           if (e.target.closest('label,a')) return;
           const act = e.target.closest('[data-do]')?.dataset.do;
           if (act) return begin(act);
@@ -2464,6 +2690,17 @@
           const c = e.target.closest('.card');
           if (c && !c.matches('.edit')) openCard(+c.dataset.c, +c.dataset.i);
         });
+        // For opening it in another browser, which a page can't do by itself
+        function copyLink(b) {
+          navigator.clipboard.writeText(b.dataset.copy).then(
+            () => {
+              say(tr('Link copied.'));
+              b.innerHTML = CHECK;
+              setTimeout(() => (b.innerHTML = COPY), 1500);
+            },
+            () => say(tr('The browser blocked the copy. Right-click the link to copy it.')),
+          );
+        }
         function fold(ci) {
           const { name } = colInfo(model.cols[ci]);
           if (!unfolded.delete(name)) unfolded.add(name);
@@ -2714,8 +2951,9 @@
         });
         addEventListener('pagehide', () => writing && saveCard());
 
-        const FIELDS = ['ft', 'fc', 'fp', 'fg', 'fd', 'fs', 'fm', 'fb'],
-          form = () => FIELDS.map((i) => $(i).value).join('\0');
+        const FIELDS = ['ft', 'fc', 'fp', 'fg', 'fd', 'fs', 'fm', 'fl', 'fb'],
+          stars = $('f').elements.energy,
+          form = () => [...FIELDS.map((i) => $(i).value), stars.value].join('\0');
         let clean = '', // the modal's fields as they were opened
           odd = {}; // dates in the file that don't exist in the calendar
         // A date field can't show 2026-02-31: warn, and keep the text until the user picks another.
@@ -2737,6 +2975,23 @@
             odd[id] = '';
             $(id + 'w').hidden = true;
           };
+        // A typed address, ready for the file: '' if empty, null if it can't be a link
+        function address(v) {
+          v = v.trim().replace(/\s+/g, '%20');
+          if (!v) return '';
+          if (/^https?:\/\//i.test(v)) return URL.canParse(v) ? v : null;
+          // Without https://: a site, but not an e-mail, a path or another scheme, such as mailto:
+          if (!/^[\p{L}\d]/u.test(v) || /^[a-z][a-z\d+.-]*:(?!\d)/i.test(v)) return null;
+          v = 'https://' + v;
+          if (!URL.canParse(v)) return null;
+          const { hostname, username } = new URL(v);
+          return !username && /\.|^localhost$/.test(hostname) ? v : null;
+        }
+        function warnLink(on) {
+          $('flw').hidden = !on;
+          $('fl').ariaInvalid = on;
+        }
+        $('fl').oninput = () => warnLink(false);
         function ask(on) {
           $('ask').hidden = !on;
           $('acts').hidden = on;
@@ -2758,6 +3013,10 @@
           $('fp').value = r.prio;
           putDate('fd', r.due);
           putDate('fs', r.since);
+          $('fl').value = r.link;
+          // Not stars.value: Chrome ignores an empty one, and the last card's stars would stay
+          for (const e of stars) e.checked = e.value === r.energy;
+          warnLink(false);
           $('fb').value = body(k);
           $('fm').value = r.from;
           $('fml').hidden = !colInfo(model.cols.find((c) => c.items.includes(k))).exit;
@@ -2804,7 +3063,12 @@
           e.preventDefault();
           const k = cur,
             r = info(k),
-            b = $('fb').value;
+            b = $('fb').value,
+            link = address($('fl').value);
+          if (link === null) {
+            warnLink(true);
+            return $('fl').focus();
+          }
           const was = head(r);
           Object.assign(r, {
             title: $('ft').value.trim(),
@@ -2814,6 +3078,8 @@
               .filter(Boolean),
             prio: $('fp').value,
             due: $('fd').value || odd.fd,
+            link,
+            energy: stars.value,
             since: $('fs').value || odd.fs,
             from: $('fm').value.trim(),
           });
